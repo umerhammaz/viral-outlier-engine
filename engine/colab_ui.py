@@ -1,15 +1,19 @@
-"""Calm, monochrome-first M3X NeuroLab Studio Control Panel for Google Colab Pro.
+"""100% Authentic M3X UI v1.0.0 NeuroLab Studio Control Panel for Google Colab Pro.
 
-Replaces the crowded 25-field flat Colab `@param` wall with a clean, single-view
-interactive dashboard featuring progressive disclosure across 5 mode tabs, explicit
-editable folder paths, drag-and-drop thumbnail/CSV uploads with live previews,
-collapsible Advanced Settings, non-blocking live log streaming, and 1-click downloads.
+Built verbatim on https://m3x.umer.ai components (App Bar, Tabs with spring indicator,
+Cards, Outlined Text Fields, Outlined Selects, Switches, Accordion, Trailing Side Sheet,
+Theme Controller, Wavy Progress, Banner, Snackbar, and Design Tokens).
+
+In Google Colab, `launch_colab_studio()` emits a pure HTML fragment (no <!DOCTYPE>/<html>/
+<head>/<body>) with server-side pre-rendered values and an idempotent async M3X CDN loader
+that calls `M3X.initTheme()` and `M3X.init()` once loaded.
 """
 
 from __future__ import annotations
 
 import base64
 import csv
+import html
 import io
 import json
 import math
@@ -444,486 +448,304 @@ def poll_background_run(since_idx: int = 0) -> Dict[str, Any]:
         }
 
 
-# --- Calm, Monochrome-First M3X Studio HTML Template ---
+# --- Server-Side M3X Component Markup Helpers (100% Verbatim M3X v1.0.0) ---
 
-_STUDIO_TEMPLATE = r"""<!DOCTYPE html>
-<html lang="en" data-m3-theme="dark" data-m3-scheme="neutral" data-m3-motion="expressive">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NeuroLab Studio</title>
-<link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
-<style>
-:root {
-  --nl-bg: #0E1116;
-  --nl-surface: #141922;
-  --nl-surface-2: #1A202C;
-  --nl-border: rgba(255,255,255,0.09);
-  --nl-border-strong: rgba(255,255,255,0.18);
-  --nl-text: #F1F5F9;
-  --nl-muted: #8B95A5;
-  --nl-dim: #5F6B7E;
-  --nl-primary-bg: #E8ECF2;
-  --nl-primary-fg: #0E1116;
-  --nl-ok: #6EE7B7;
-  --nl-warn: #FCD34D;
-  --nl-err: #FCA5A5;
-  --nl-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-}
-* { box-sizing: border-box; }
-html, body {
-  margin: 0; padding: 0; background: var(--nl-bg); color: var(--nl-text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
-  font-size: 13px; line-height: 1.45;
-}
-.mono { font-family: var(--nl-mono); font-variant-numeric: tabular-nums; }
-.studio-shell { max-width: 1020px; margin: 0 auto; padding: 14px 16px 28px; }
+def _m3_text_field(
+    input_id: str,
+    label: str,
+    value: str = "",
+    input_type: str = "text",
+    supporting: str = "",
+    mono: bool = False,
+    step: str = "",
+    min_v: str = "",
+    max_v: str = "",
+) -> str:
+    extra = ""
+    if step:
+        extra += f' step="{html.escape(step)}"'
+    if min_v:
+        extra += f' min="{html.escape(min_v)}"'
+    if max_v:
+        extra += f' max="{html.escape(max_v)}"'
+    desc_attr = f' aria-describedby="{html.escape(input_id)}-support"' if supporting else ""
+    cls_in = "m3-text-field__input nl-mono" if mono else "m3-text-field__input"
+    sup_html = (
+        f'<div class="m3-text-field__supporting">'
+        f'<span id="{html.escape(input_id)}-support" class="m3-text-field__supporting-text">'
+        f'{html.escape(supporting)}</span></div>'
+        if supporting
+        else ""
+    )
+    return (
+        f'<div class="m3-text-field m3-text-field--outlined" data-m3-text-field>'
+        f'<div class="m3-text-field__container">'
+        f'<div class="m3-text-field__field">'
+        f'<input class="{cls_in}" id="{html.escape(input_id)}" name="{html.escape(input_id)}" '
+        f'type="{html.escape(input_type)}" value="{html.escape(str(value))}" placeholder=" "{desc_attr}{extra}>'
+        f'<label class="m3-text-field__label" for="{html.escape(input_id)}">{html.escape(label)}</label>'
+        f'</div></div>{sup_html}</div>'
+    )
 
-/* Header */
-.st-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 14px; background: var(--nl-surface); border: 1px solid var(--nl-border);
-  border-radius: 12px; margin-bottom: 12px; flex-wrap: wrap;
-}
-.st-brand { display: flex; align-items: center; gap: 10px; }
-.st-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; margin: 0; color: var(--nl-text); }
-.st-pill {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
-  border-radius: 999px; font-size: 11px; color: var(--nl-muted);
-  background: var(--nl-surface-2); border: 1px solid var(--nl-border);
-}
-.st-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--nl-ok); }
-.st-dot.warn { background: var(--nl-warn); }
-.st-header-right { display: flex; align-items: center; gap: 8px; }
 
-/* Quiet Buttons */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 500;
-  cursor: pointer; border: 1px solid var(--nl-border); background: var(--nl-surface-2);
-  color: var(--nl-text); transition: border-color .15s, background .15s, opacity .15s;
-  white-space: nowrap;
-}
-.btn:hover { border-color: var(--nl-border-strong); background: #202735; }
-.btn:disabled { opacity: 0.45; cursor: not-allowed; }
-.btn-primary {
-  background: var(--nl-primary-bg); color: var(--nl-primary-fg);
-  border-color: var(--nl-primary-bg); font-weight: 600; padding: 8px 18px;
-}
-.btn-primary:hover { background: #FFFFFF; border-color: #FFFFFF; }
-.btn-ghost { background: transparent; border-color: var(--nl-border); color: var(--nl-muted); }
-.btn-ghost:hover { color: var(--nl-text); border-color: var(--nl-border-strong); }
-.btn-sm { padding: 5px 10px; font-size: 11.5px; }
+def _m3_select(
+    select_id: str,
+    hidden_input_id: str,
+    label: str,
+    options: Sequence[tuple[str, str]],
+    selected_value: str,
+) -> str:
+    sel_lbl = options[0][1] if options else selected_value
+    opts_html: List[str] = []
+    for val, lbl in options:
+        is_sel = val == selected_value
+        if is_sel:
+            sel_lbl = lbl
+        opts_html.append(
+            f'<li class="m3-select__option" role="option" data-value="{html.escape(val)}" '
+            f'aria-selected="{"true" if is_sel else "false"}">'
+            f'<span class="m3-select__option-text">{html.escape(lbl)}</span></li>'
+        )
+    return (
+        f'<div class="m3-select m3-select--outlined" data-m3-select id="{html.escape(select_id)}">'
+        f'<input type="hidden" id="{html.escape(hidden_input_id)}" name="{html.escape(hidden_input_id)}" value="{html.escape(selected_value)}">'
+        f'<div class="m3-select__control">'
+        f'<button class="m3-select__trigger" type="button" id="{html.escape(select_id)}-trig" '
+        f'role="combobox" aria-haspopup="listbox" aria-expanded="false" '
+        f'aria-controls="{html.escape(select_id)}-listbox" '
+        f'aria-labelledby="{html.escape(select_id)}-lbl {html.escape(select_id)}-val">'
+        f'<span class="m3-select__field">'
+        f'<span id="{html.escape(select_id)}-val" class="m3-select__value">{html.escape(sel_lbl)}</span>'
+        f'<span id="{html.escape(select_id)}-lbl" class="m3-select__label">{html.escape(label)}</span>'
+        f'</span>'
+        f'<span class="m3-select__arrow" aria-hidden="true">'
+        f'<svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>'
+        f'</span></button></div>'
+        f'<ul id="{html.escape(select_id)}-listbox" class="m3-select__listbox" role="listbox" '
+        f'aria-labelledby="{html.escape(select_id)}-lbl" hidden>{"".join(opts_html)}</ul></div>'
+    )
 
-/* Tabs */
-.m3-tabs { background: transparent; }
-.m3-tabs__tablist {
-  background: var(--nl-surface); border: 1px solid var(--nl-border);
-  border-radius: 10px; padding: 4px; gap: 2px; margin-bottom: 12px;
-  overflow-x: auto; display: flex;
-}
-.m3-tabs__tab {
-  color: var(--nl-muted); border-radius: 7px; font-size: 12.5px; font-weight: 500;
-  padding: 7px 13px; background: transparent; border: none; cursor: pointer;
-  white-space: nowrap; transition: background .15s, color .15s;
-}
-.m3-tabs__tab:hover { color: var(--nl-text); background: rgba(255,255,255,0.04); }
-.m3-tabs__tab.is-active, .m3-tabs__tab.active {
-  color: var(--nl-text); background: var(--nl-surface-2);
-  box-shadow: inset 0 0 0 1px var(--nl-border-strong);
-}
-.m3-tabs__indicator { display: none; }
 
-/* Cards & Fields */
-.panel-card {
-  background: var(--nl-surface); border: 1px solid var(--nl-border);
-  border-radius: 12px; padding: 16px; margin-bottom: 12px;
+def _m3_switch(input_id: str, label: str, checked: bool = True) -> str:
+    chk_attr = ' checked aria-checked="true"' if checked else ' aria-checked="false"'
+    return (
+        f'<div class="m3-switch" data-m3-switch>'
+        f'<span class="m3-switch__control">'
+        f'<input class="m3-switch__input" type="checkbox" role="switch" id="{html.escape(input_id)}"{chk_attr}>'
+        f'<span class="m3-switch__track" aria-hidden="true">'
+        f'<span class="m3-switch__thumb-anchor"><span class="m3-switch__halo"></span>'
+        f'<span class="m3-switch__thumb">'
+        f'<svg class="m3-icon m3-switch__icon m3-switch__icon--on" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>'
+        f'<svg class="m3-icon m3-switch__icon m3-switch__icon--off" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>'
+        f'</span></span></span></span>'
+        f'<label class="m3-switch__label" for="{html.escape(input_id)}">{html.escape(label)}</label>'
+        f'</div>'
+    )
+
+
+def _render_initial_image_tiles(scan: Optional[Dict[str, Any]]) -> str:
+    items = list((scan or {}).get("items") or [])
+    if not items:
+        return ""
+    tiles: List[str] = []
+    for it in items:
+        name = html.escape(str(it.get("name") or ""))
+        asp = html.escape(str(it.get("aspect_label") or ""))
+        dims = html.escape(str(it.get("dims") or ""))
+        url = str(it.get("thumb_data_url") or "")
+        img_html = (
+            f'<img src="{html.escape(url)}" alt="{name}" class="nl-prev-img">'
+            if url
+            else '<span class="m3-body-small nl-muted">No preview</span>'
+        )
+        tiles.append(
+            f'<article class="m3-card m3-card--outlined nl-prev-card">'
+            f'<button type="button" class="m3-icon-button m3-icon-button--tonal nl-prev-del" '
+            f'data-del="{name}" aria-label="Remove {name}">'
+            f'<svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>'
+            f'</button>'
+            f'<div class="nl-prev-media">{img_html}</div>'
+            f'<div class="nl-prev-body"><div class="m3-label-medium nl-ellipsis" title="{name}">{name}</div>'
+            f'<div class="m3-body-small nl-muted nl-mono">{asp} · {dims}</div></div></article>'
+        )
+    return "".join(tiles)
+
+
+def _render_initial_inbox_rows(scan: Optional[Dict[str, Any]]) -> str:
+    items = list((scan or {}).get("items") or [])
+    if not items:
+        return '<div class="m3-list__item"><div class="m3-list__content"><span class="m3-list__supporting-text">No videos found in this folder yet.</span></div></div>'
+    rows = []
+    for it in items:
+        nm = html.escape(str(it.get("name") or ""))
+        sz = html.escape(str(it.get("size_mb") or 0))
+        rows.append(
+            f'<div class="m3-list__item"><div class="m3-list__content">'
+            f'<span class="m3-list__headline nl-mono">{nm}</span>'
+            f'<span class="m3-list__supporting-text">{sz} MB</span></div></div>'
+        )
+    return "".join(rows)
+
+
+def _format_initial_concepts_status(scan: Optional[Dict[str, Any]], target_csv: str = "ideas.csv") -> str:
+    items = list((scan or {}).get("items") or [])
+    for x in items:
+        if str(x.get("name")) == target_csv:
+            return f"Found {x['name']} ({x.get('row_count', 0)} ideas, {x.get('size_kb', 0)} KB)"
+    if items:
+        names = ", ".join(str(x.get("name")) for x in items)
+        return f"{len(items)} CSV file(s) found ({names})"
+    return "No ideas.csv found yet."
+
+
+def _format_initial_pairs_summary(scan: Optional[Dict[str, Any]]) -> str:
+    pc = int((scan or {}).get("pair_count") or (scan or {}).get("count") or 0)
+    cc = int((scan or {}).get("creator_count") or 0)
+    if pc > 0:
+        return f"Detected {pc} matched pair(s) across {cc} creator(s)."
+    return "No matched pairs found yet — add 4+ outlier/flop pairs."
+
+
+_STUDIO_CSS = """
+/* Layout-only spacing layered over M3X UI (@layer m3.tokens, m3.base, m3.components, m3.utilities) */
+#neurolab-studio-root {
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  min-block-size: 580px;
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4) var(--md-sys-spacing-6);
+  border-radius: var(--md-sys-shape-corner-large);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  position: relative;
 }
-.field-label { display: block; font-size: 11px; font-weight: 500; color: var(--nl-muted); margin-bottom: 5px; letter-spacing: 0.02em; }
-.field-input, .field-select {
-  width: 100%; background: var(--nl-bg); color: var(--nl-text);
-  border: 1px solid var(--nl-border); border-radius: 8px; padding: 8px 10px;
-  font-size: 12.5px; outline: none; transition: border-color .15s;
+#neurolab-studio-root * { box-sizing: border-box; }
+.nl-shell { max-inline-size: 1060px; margin-inline: auto; display: grid; gap: var(--md-sys-spacing-3); }
+.nl-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.nl-muted { color: var(--md-sys-color-on-surface-variant); }
+.nl-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nl-appbar-wrap { border-radius: var(--md-sys-shape-corner-large); overflow: hidden; border: 1px solid var(--md-sys-color-outline-variant); }
+.nl-status-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--md-sys-spacing-2); }
+.nl-card-pad { padding: var(--md-sys-spacing-4); display: grid; gap: var(--md-sys-spacing-4); }
+.nl-row-path { display: grid; grid-template-columns: 1fr auto auto; gap: var(--md-sys-spacing-2); align-items: center; }
+.nl-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--md-sys-spacing-3); align-items: start; }
+.nl-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--md-sys-spacing-3); align-items: start; }
+.nl-dropzone {
+  padding: var(--md-sys-spacing-5) var(--md-sys-spacing-4);
+  text-align: center; cursor: pointer; border-style: dashed;
+  border-color: var(--md-sys-color-outline);
+  background: var(--md-sys-color-surface-container-low);
+  display: grid; justify-items: center; gap: var(--md-sys-spacing-1);
 }
-.field-input:focus, .field-select:focus { border-color: var(--nl-border-strong); }
-.field-input::placeholder { color: var(--nl-dim); }
-.row-path { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: end; margin-bottom: 12px; }
-.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
-.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
-.hint { font-size: 11.5px; color: var(--nl-dim); margin: 4px 0 0; }
-
-/* Dropzone & Preview Strip */
-.dropzone {
-  border: 1px dashed var(--nl-border-strong); border-radius: 10px;
-  padding: 18px 14px; text-align: center; cursor: pointer;
-  background: rgba(255,255,255,0.015); transition: background .15s, border-color .15s;
-  margin-bottom: 12px;
+.nl-dropzone.is-drag-over {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
 }
-.dropzone:hover, .dropzone.drag-over {
-  background: rgba(255,255,255,0.04); border-color: #CBD5E1;
+.nl-prev-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); gap: var(--md-sys-spacing-2); }
+.nl-prev-card { position: relative; overflow: hidden; padding: var(--md-sys-spacing-1); background: var(--md-sys-color-surface-container-low); }
+.nl-prev-media {
+  block-size: 80px; display: flex; align-items: center; justify-content: center;
+  background: var(--md-sys-color-surface-container-highest);
+  border-radius: var(--md-sys-shape-corner-small); overflow: hidden;
 }
-.dz-title { font-size: 13px; font-weight: 500; color: var(--nl-text); }
-.dz-sub { font-size: 11.5px; color: var(--nl-muted); margin-top: 3px; }
-.preview-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
-  gap: 8px; margin-bottom: 12px;
+.nl-prev-img { max-inline-size: 100%; max-block-size: 100%; object-fit: contain; display: block; }
+.nl-prev-body { padding: var(--md-sys-spacing-1) var(--md-sys-spacing-1) 0; }
+.nl-prev-del { position: absolute; inset-block-start: 6px; inset-inline-end: 6px; inline-size: 28px; block-size: 28px; z-index: 2; }
+.nl-action-bar {
+  display: grid; grid-template-columns: 1fr auto auto; gap: var(--md-sys-spacing-3); align-items: center;
+  padding: var(--md-sys-spacing-3) var(--md-sys-spacing-4);
 }
-.prev-tile {
-  position: relative; background: var(--nl-bg); border: 1px solid var(--nl-border);
-  border-radius: 8px; padding: 5px; overflow: hidden;
+.nl-switches { display: grid; gap: var(--md-sys-spacing-3); }
+.nl-log-pre {
+  margin: 0; padding: var(--md-sys-spacing-3);
+  background: var(--md-sys-color-surface-container-lowest);
+  color: var(--md-sys-color-on-surface);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: var(--md-sys-shape-corner-medium);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11.5px; line-height: 1.5; max-block-size: 240px;
+  overflow-y: auto; white-space: pre-wrap; word-break: break-word;
 }
-.prev-img-box {
-  width: 100%; height: 74px; display: flex; align-items: center; justify-content: center;
-  background: #090C10; border-radius: 5px; overflow: hidden; margin-bottom: 4px;
+.nl-out-row { display: flex; flex-wrap: wrap; gap: var(--md-sys-spacing-2); }
+.nl-inline-toast {
+  position: fixed; inset-block-end: 16px; inset-inline-end: 16px; z-index: 1200;
+  padding: var(--md-sys-spacing-2) var(--md-sys-spacing-4);
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  border-radius: var(--md-sys-shape-corner-small); display: none;
 }
-.prev-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-.prev-name { font-size: 10.5px; color: var(--nl-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.prev-meta { font-size: 10px; color: var(--nl-muted); font-family: var(--nl-mono); }
-.prev-del {
-  position: absolute; top: 7px; right: 7px; width: 20px; height: 20px;
-  border-radius: 50%; border: 1px solid rgba(255,255,255,0.22);
-  background: rgba(14,17,22,0.86); color: var(--nl-text); font-size: 12px;
-  line-height: 18px; text-align: center; cursor: pointer; padding: 0;
+@media (max-width: 760px) {
+  .nl-grid-2, .nl-grid-3, .nl-row-path, .nl-action-bar { grid-template-columns: 1fr; }
 }
-.prev-del:hover { background: #3B1A1E; border-color: #FCA5A5; color: #FCA5A5; }
-.file-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.file-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 7px 10px; border-radius: 8px; background: var(--nl-bg);
-  border: 1px solid var(--nl-border); font-size: 12px;
-}
+"""
 
-/* Collapsible details & Advanced drawer */
-details.quiet-details {
-  border-top: 1px solid var(--nl-border); padding-top: 10px; margin-top: 6px;
-}
-details.quiet-details > summary {
-  cursor: pointer; font-size: 12px; color: var(--nl-muted); font-weight: 500;
-  list-style: none; user-select: none; margin-bottom: 8px;
-}
-details.quiet-details > summary:hover { color: var(--nl-text); }
-.check-grid { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; }
-.check-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--nl-muted); cursor: pointer; }
-
-/* Action Footer */
-.action-bar {
-  display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end;
-  padding: 12px 14px; background: var(--nl-surface); border: 1px solid var(--nl-border);
-  border-radius: 12px;
-}
-
-/* Run Log & Outputs */
-#run-log {
-  margin: 8px 0 0; padding: 10px 12px; background: #090C10;
-  border: 1px solid var(--nl-border); border-radius: 8px;
-  color: #CBD5E1; font-family: var(--nl-mono); font-size: 11.5px;
-  line-height: 1.5; max-height: 240px; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
-}
-.out-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.shutdown-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  margin-top: 10px; padding: 9px 12px; border-radius: 8px;
-  background: var(--nl-surface-2); border: 1px solid var(--nl-border-strong);
-  font-size: 12px; color: var(--nl-muted);
-}
-.toast-msg {
-  position: fixed; bottom: 16px; right: 16px; padding: 8px 13px; border-radius: 8px;
-  background: #1F2633; color: var(--nl-text); border: 1px solid var(--nl-border-strong);
-  font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.4); z-index: 999; display: none;
-}
-
-@media (max-width: 720px) {
-  .grid-2, .grid-3, .row-path, .action-bar { grid-template-columns: 1fr; }
-}
-</style>
-</head>
-<body>
-<div class="studio-shell">
-  <header class="st-header">
-    <div class="st-brand">
-      <h1 class="st-title">NeuroLab Studio</h1>
-      <span class="st-pill" id="hw-pill">CPU</span>
-      <span class="st-pill" id="drive-pill"><span class="st-dot" id="drive-dot"></span><span id="drive-txt">Drive ready</span></span>
-    </div>
-    <div class="st-header-right">
-      <button type="button" class="btn btn-ghost btn-sm" id="btn-toggle-settings">Settings</button>
-    </div>
-  </header>
-
-  <div class="m3-tabs" id="studio-tabs">
-    <div class="m3-tabs__tablist" role="tablist" aria-label="NeuroLab workflow modes">
-      <button type="button" id="tab-thumbnails" class="m3-tabs__tab is-active active" role="tab" aria-selected="true" aria-controls="panel-thumbnails" data-mode="THUMBNAIL_AB_DUEL" data-tab="thumbnails" tabindex="0">Covers &amp; Thumbnails</button>
-      <button type="button" id="tab-concepts" class="m3-tabs__tab" role="tab" aria-selected="false" aria-controls="panel-concepts" data-mode="PRE_SHOOT_CONCEPT_KILLER" data-tab="concepts" tabindex="-1">Pre-Shoot Concepts</button>
-      <button type="button" id="tab-inbox" class="m3-tabs__tab" role="tab" aria-selected="false" aria-controls="panel-inbox" data-mode="ANALYZE_INBOX_AB_DUEL" data-tab="inbox" tabindex="-1">Video A/B Duel</button>
-      <button type="button" id="tab-pairs" class="m3-tabs__tab" role="tab" aria-selected="false" aria-controls="panel-pairs" data-mode="CALIBRATE_NICHE_PAIRS" data-tab="pairs" tabindex="-1">Calibrate Niche</button>
-      <button type="button" id="tab-outcome" class="m3-tabs__tab" role="tab" aria-selected="false" aria-controls="panel-outcome" data-mode="LOG_REAL_OUTCOME" data-tab="outcome" tabindex="-1">Log Real Outcome</button>
-      <span class="m3-tabs__indicator" aria-hidden="true"></span>
-    </div>
-
-    <div class="m3-tabs__panels">
-      <!-- MODE 5: COVERS & THUMBNAILS (DEFAULT) -->
-      <section id="panel-thumbnails" class="m3-tabs__panel panel-card" role="tabpanel" aria-labelledby="tab-thumbnails">
-        <div class="row-path">
-          <div>
-            <label class="field-label" for="input-thumbnails-dir">Thumbnails Folder (Google Drive or custom path)</label>
-            <input class="field-input mono" id="input-thumbnails-dir" type="text" placeholder="/content/drive/MyDrive/NeuroLab/thumbnails">
-          </div>
-          <button type="button" class="btn" id="btn-scan-thumbs">Scan</button>
-          <span class="st-pill mono" id="thumb-count-pill">0 images</span>
-        </div>
-
-        <div class="dropzone" id="thumb-dropzone" role="button" tabindex="0" aria-label="Drop or click to upload cover images">
-          <div class="dz-title">Drop thumbnail / cover images here, or click to browse</div>
-          <div class="dz-sub">PNG, JPG, WebP · any aspect ratio (16:9, 9:16, 4:5, 1.91:1, 1:1, 2:3) · saved directly to folder above</div>
-          <input type="file" id="thumb-file-input" multiple accept="image/*" hidden>
-        </div>
-        <div class="hint" id="thumb-upload-status" style="margin:-6px 0 10px;"></div>
-        <div class="preview-grid" id="thumb-preview-grid"></div>
-
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="input-thumb-surface">Target Surface / Aspect</label>
-            <select class="field-select" id="input-thumb-surface"></select>
-          </div>
-          <div>
-            <label class="field-label" for="input-video-title">Headline / Title (optional)</label>
-            <input class="field-input" id="input-video-title" type="text" placeholder="Used for curiosity gap &amp; redundancy check">
-          </div>
-        </div>
-        <div>
-          <label class="field-label" for="input-video-premise">Content Premise (optional)</label>
-          <input class="field-input" id="input-video-premise" type="text" placeholder="1 short line describing what the video/article actually delivers">
-        </div>
-
-        <details class="quiet-details" id="competitors-details">
-          <summary>Optional: Compare against rival covers for Feed Pop-Out</summary>
-          <div class="row-path">
-            <div>
-              <label class="field-label" for="input-competitors-dir">Competitors Folder</label>
-              <input class="field-input mono" id="input-competitors-dir" type="text" placeholder="/content/drive/MyDrive/NeuroLab/thumbnails/competitors">
-            </div>
-            <button type="button" class="btn btn-sm" id="btn-scan-comps">Scan</button>
-            <span class="st-pill mono" id="comp-count-pill">0 rivals</span>
-          </div>
-          <div class="dropzone" id="comp-dropzone" role="button" tabindex="0" style="padding:12px;">
-            <div class="dz-title" style="font-size:12px;">Drop 3–8 rival covers here, or click to browse</div>
-            <input type="file" id="comp-file-input" multiple accept="image/*" hidden>
-          </div>
-          <div class="preview-grid" id="comp-preview-grid"></div>
-        </details>
-      </section>
-
-      <!-- MODE 1: PRE-SHOOT CONCEPTS -->
-      <section id="panel-concepts" class="m3-tabs__panel panel-card" role="tabpanel" aria-labelledby="tab-concepts" hidden>
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="input-concepts-dir">Concepts Folder</label>
-            <input class="field-input mono" id="input-concepts-dir" type="text">
-          </div>
-          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;">
-            <div>
-              <label class="field-label" for="input-concepts-csv">CSV Filename</label>
-              <input class="field-input mono" id="input-concepts-csv" type="text" value="ideas.csv">
-            </div>
-            <button type="button" class="btn" id="btn-scan-concepts">Scan</button>
-          </div>
-        </div>
-        <div class="dropzone" id="csv-dropzone" role="button" tabindex="0">
-          <div class="dz-title">Drop ideas.csv here, or click to browse</div>
-          <div class="dz-sub">Required columns: idea_id, hook_line, premise, payoff</div>
-          <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-          <button type="button" class="btn btn-sm" id="btn-create-csv">Create Starter ideas.csv</button>
-          <span class="hint" id="concepts-status" style="margin:0;"></span>
-        </div>
-        <div style="max-width:240px;">
-          <label class="field-label" for="input-greenlight-frac">Greenlight Top Fraction</label>
-          <input class="field-input mono" id="input-greenlight-frac" type="number" step="0.05" min="0.05" max="0.50" value="0.15">
-        </div>
-      </section>
-
-      <!-- MODE 2: VIDEO A/B DUEL -->
-      <section id="panel-inbox" class="m3-tabs__panel panel-card" role="tabpanel" aria-labelledby="tab-inbox" hidden>
-        <div class="row-path">
-          <div>
-            <label class="field-label" for="input-inbox-dir">Video Inbox Folder</label>
-            <input class="field-input mono" id="input-inbox-dir" type="text">
-          </div>
-          <button type="button" class="btn" id="btn-scan-inbox">Scan</button>
-          <span class="st-pill mono" id="inbox-count-pill">0 videos</span>
-        </div>
-        <div class="file-list" id="inbox-file-list"></div>
-        <div class="grid-2" style="margin-bottom:0;">
-          <div>
-            <label class="field-label" for="input-target-platform">Target Vertical Platform</label>
-            <select class="field-select" id="input-target-platform">
-              <option value="UNIVERSAL">UNIVERSAL (TT + IG + YT)</option>
-              <option value="TIKTOK">TIKTOK</option>
-              <option value="IG_REELS">IG_REELS</option>
-              <option value="YT_SHORTS">YT_SHORTS</option>
-            </select>
-          </div>
-          <div style="display:flex;align-items:end;">
-            <p class="hint" id="gpu-hint">Video mode uses L4 or T4 GPU (drop 1–3 .mp4/.mov files into inbox above).</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- MODE 3: CALIBRATE NICHE -->
-      <section id="panel-pairs" class="m3-tabs__panel panel-card" role="tabpanel" aria-labelledby="tab-pairs" hidden>
-        <div class="row-path">
-          <div>
-            <label class="field-label" for="input-pairs-dir">Matched Pairs Folder</label>
-            <input class="field-input mono" id="input-pairs-dir" type="text">
-          </div>
-          <button type="button" class="btn" id="btn-scan-pairs">Scan</button>
-          <span class="st-pill mono" id="pairs-count-pill">0 pairs</span>
-        </div>
-        <div class="file-row" id="pairs-summary">No pairs scanned yet.</div>
-        <p class="hint">Structure: <span class="mono">pairs/&lt;creator_id&gt;/pair_01/outlier.mp4 + flop.mp4</span> (add 4+ matched pairs).</p>
-      </section>
-
-      <!-- MODE 4: LOG REAL OUTCOME -->
-      <section id="panel-outcome" class="m3-tabs__panel panel-card" role="tabpanel" aria-labelledby="tab-outcome" hidden>
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="input-outcome-inbox-dir">Inbox Folder (synced)</label>
-            <input class="field-input mono" id="input-outcome-inbox-dir" type="text">
-          </div>
-          <div>
-            <label class="field-label" for="input-outcome-creator">Creator ID</label>
-            <input class="field-input" id="input-outcome-creator" type="text" value="SELF_USER">
-          </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="input-outcome-winner">Winner Filename</label>
-            <input class="field-input mono" id="input-outcome-winner" type="text" value="hook_B.mp4">
-          </div>
-          <div>
-            <label class="field-label" for="input-outcome-flop">Flop Filename</label>
-            <input class="field-input mono" id="input-outcome-flop" type="text" value="hook_A.mp4">
-          </div>
-        </div>
-        <div class="grid-2">
-          <div>
-            <label class="field-label" for="input-outcome-win-views">Winner Views</label>
-            <input class="field-input mono" id="input-outcome-win-views" type="number" value="85000">
-          </div>
-          <div>
-            <label class="field-label" for="input-outcome-flop-views">Flop Views</label>
-            <input class="field-input mono" id="input-outcome-flop-views" type="number" value="4200">
-          </div>
-        </div>
-        <div>
-          <label class="field-label" for="input-outcome-notes">Notes</label>
-          <input class="field-input" id="input-outcome-notes" type="text" value="Stronger Frame-0 clarity and delayed payoff">
-        </div>
-      </section>
-    </div>
-  </div>
-
-  <!-- COLLAPSIBLE ADVANCED SETTINGS (HIDDEN BY DEFAULT) -->
-  <section class="panel-card" id="advanced-panel" hidden>
-    <div style="font-size:11.5px;font-weight:600;color:var(--nl-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:10px;">Advanced Settings</div>
-    <div class="grid-3">
-      <div>
-        <label class="field-label" for="input-drive-root">Drive Root</label>
-        <input class="field-input mono" id="input-drive-root" type="text">
-      </div>
-      <div>
-        <label class="field-label" for="input-llm-backend">LLM Backend</label>
-        <select class="field-select" id="input-llm-backend">
-          <option value="DEEPSEEK_OFFICIAL_API">DEEPSEEK_OFFICIAL_API</option>
-          <option value="LOCAL_QWEN3_COLAB">LOCAL_QWEN3_COLAB</option>
-          <option value="OPENAI_COMPAT_API">OPENAI_COMPAT_API</option>
-        </select>
-      </div>
-      <div>
-        <label class="field-label" for="input-deepseek-model">DeepSeek Model</label>
-        <select class="field-select" id="input-deepseek-model">
-          <option value="deepseek-flash">deepseek-flash (Vision + Fast)</option>
-          <option value="deepseek-v4-pro">deepseek-v4-pro</option>
-        </select>
-      </div>
-    </div>
-    <div class="grid-2" id="custom-api-fields" hidden>
-      <div>
-        <label class="field-label" for="input-api-base-url">OpenAI-Compat Base URL</label>
-        <input class="field-input mono" id="input-api-base-url" type="text" value="https://openrouter.ai/api/v1">
-      </div>
-      <div>
-        <label class="field-label" for="input-api-model">Custom API Model</label>
-        <input class="field-input mono" id="input-api-model" type="text" value="qwen/qwen3-8b">
-      </div>
-    </div>
-    <div style="max-width:200px;margin-bottom:8px;">
-      <label class="field-label" for="input-embed-mb">HTML Embed Limit (MB)</label>
-      <input class="field-input mono" id="input-embed-mb" type="number" step="1" value="28">
-    </div>
-    <div class="check-grid">
-      <label class="check-item"><input type="checkbox" id="input-enable-vlm" checked> Frame-0 / End VLM Critique</label>
-      <label class="check-item"><input type="checkbox" id="input-auto-unassign" checked> Auto-disconnect VM when finished</label>
-      <label class="check-item"><input type="checkbox" id="input-unassign-error" checked> Disconnect VM on error</label>
-      <label class="check-item"><input type="checkbox" id="input-force-recompute"> Force recompute cache</label>
-    </div>
-  </section>
-
-  <!-- MINIMAL ACTION FOOTER -->
-  <div class="action-bar">
-    <div>
-      <label class="field-label" for="input-niche">Niche / Audience</label>
-      <input class="field-input" id="input-niche" type="text" value="tech &amp; AI creators">
-    </div>
-    <button type="button" class="btn btn-primary" id="btn-run">▶ Run Covers &amp; Thumbnails</button>
-    <button type="button" class="btn btn-ghost" id="btn-shutdown-now">Disconnect VM</button>
-  </div>
-
-  <!-- LIVE CONSOLE & OUTPUTS (HIDDEN UNTIL FIRST RUN) -->
-  <section class="panel-card" id="run-panel" hidden style="margin-top:12px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-      <span style="font-size:12px;font-weight:600;color:var(--nl-text);" id="run-status-text">Idle</span>
-      <span class="mono" style="font-size:11px;color:var(--nl-dim);" id="run-mode-pill"></span>
-    </div>
-    <pre id="run-log"></pre>
-    <div id="outputs-card" hidden>
-      <div class="field-label" style="margin-top:10px;">Generated Reports &amp; Files (verified on Drive)</div>
-      <div class="out-row" id="outputs-row"></div>
-    </div>
-    <div class="shutdown-bar" id="shutdown-banner" hidden>
-      <span id="shutdown-text">Disconnecting VM in 15s to save Colab compute units...</span>
-      <button type="button" class="btn btn-sm" id="btn-cancel-shutdown">Keep Runtime Alive</button>
-    </div>
-  </section>
-</div>
-
-<div class="toast-msg" id="studio-toast"></div>
-<script id="studio-state" type="application/json">__STATE_JSON__</script>
-<script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>
-<script>
+_STUDIO_JS_TEMPLATE = r"""
 (() => {
   'use strict';
-  const STATE = JSON.parse(document.getElementById('studio-state').textContent || '{}');
+  const STATE = __STATE_JSON__;
+  const ROOT_EL = document.getElementById('neurolab-studio-root');
+  const SHEET_EL = document.getElementById('settings-sheet');
   const IN_COLAB = Boolean(window.google && window.google.colab && window.google.colab.kernel);
+
+  // Dynamically ensure M3X CSS & JS load cleanly inside Google Colab output iframes
+  function ensureM3XAssets() {
+    const cssUrl = 'https://m3x.umer.ai/cdn/v1/m3x.min.css';
+    const jsUrl = 'https://m3x.umer.ai/cdn/v1/m3x.min.js';
+    if (!document.querySelector('link[href="' + cssUrl + '"]')) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = cssUrl;
+      document.head.appendChild(link);
+    }
+    const bootM3X = () => {
+      if (!window.M3X) return;
+      try {
+        const htmlEl = document.documentElement;
+        if (!htmlEl.getAttribute('data-m3-theme')) htmlEl.setAttribute('data-m3-theme', 'dark');
+        if (!htmlEl.getAttribute('data-m3-scheme')) htmlEl.setAttribute('data-m3-scheme', 'baseline');
+        if (!htmlEl.getAttribute('data-m3-motion')) htmlEl.setAttribute('data-m3-motion', 'expressive');
+        window.M3X.initTheme({ target: htmlEl });
+        window.M3X.init(ROOT_EL);
+        window.M3X.init(SHEET_EL);
+      } catch (_e) {}
+    };
+    if (window.M3X) {
+      bootM3X();
+    } else {
+      let existing = document.querySelector('script[src="' + jsUrl + '"]');
+      if (existing) {
+        existing.addEventListener('load', bootM3X, { once: true });
+      } else {
+        const s = document.createElement('script');
+        s.src = jsUrl;
+        s.async = true;
+        s.addEventListener('load', bootM3X, { once: true });
+        document.head.appendChild(s);
+      }
+    }
+  }
+  ensureM3XAssets();
 
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  function toast(msg) {
+  function notify(msg) {
+    const text = String(msg || '');
+    if (window.M3X && typeof window.M3X.toast === 'function') {
+      try { window.M3X.toast({ message: text }); return; } catch (_e) {}
+    }
     const el = document.getElementById('studio-toast');
-    el.textContent = String(msg || '');
+    el.textContent = text;
     el.style.display = 'block';
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    clearTimeout(notify._t);
+    notify._t = setTimeout(() => { el.style.display = 'none'; }, 3200);
   }
-  if (window.M3X) { try { window.M3X.initTheme(); } catch (_e) {} }
 
   async function callPy(fnName, args) {
     if (!IN_COLAB) {
-      toast('Preview mode — open inside Google Colab to run live Drive actions.');
+      notify('Preview mode — open inside Google Colab to run live Drive actions.');
       return { ok: false, offline: true };
     }
     const res = await window.google.colab.kernel.invokeFunction(fnName, args || [], {});
@@ -939,56 +761,26 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     return { ok: true };
   }
 
-  // Initial state hydration
-  const dirs = STATE.dirs || {};
-  const hw = STATE.hardware || {};
-  const hwLabel = hw.has_cuda ? `${hw.gpu_name || 'GPU'} (${hw.vram_gb || 0} GB)` : 'CPU runtime';
-  document.getElementById('hw-pill').textContent = hwLabel;
-  document.getElementById('drive-txt').textContent = STATE.drive_ready ? 'Drive mounted' : 'Local preview';
-  document.getElementById('drive-dot').classList.toggle('warn', !STATE.drive_ready);
-  if (hw.has_cuda) {
-    document.getElementById('gpu-hint').textContent = `GPU ready (${hwLabel}) — drop 1–3 .mp4/.mov files into inbox above.`;
-  }
+  // Sync Inbox <-> Outcome Inbox text fields
+  const inboxInp = document.getElementById('input-inbox-dir');
+  const outcomeInboxInp = document.getElementById('input-outcome-inbox-dir');
+  inboxInp.addEventListener('input', e => { outcomeInboxInp.value = e.target.value; });
+  outcomeInboxInp.addEventListener('input', e => { inboxInp.value = e.target.value; });
 
-  document.getElementById('input-drive-root').value = dirs.root || '/content/drive/MyDrive/NeuroLab';
-  document.getElementById('input-thumbnails-dir').value = dirs.thumbnails || '/content/drive/MyDrive/NeuroLab/thumbnails';
-  document.getElementById('input-competitors-dir').value = dirs.thumbnails_competitors || '/content/drive/MyDrive/NeuroLab/thumbnails/competitors';
-  document.getElementById('input-concepts-dir').value = dirs.concepts || '/content/drive/MyDrive/NeuroLab/concepts';
-  document.getElementById('input-inbox-dir').value = dirs.inbox || '/content/drive/MyDrive/NeuroLab/inbox';
-  document.getElementById('input-outcome-inbox-dir').value = dirs.inbox || '/content/drive/MyDrive/NeuroLab/inbox';
-  document.getElementById('input-pairs-dir').value = dirs.pairs || '/content/drive/MyDrive/NeuroLab/pairs';
-
-  // Sync Inbox <-> Outcome Inbox inputs
-  document.getElementById('input-inbox-dir').addEventListener('input', e => {
-    document.getElementById('input-outcome-inbox-dir').value = e.target.value;
-  });
-  document.getElementById('input-outcome-inbox-dir').addEventListener('input', e => {
-    document.getElementById('input-inbox-dir').value = e.target.value;
-  });
-
-  // Populate Surface select
-  const surfaces = STATE.surfaces || {};
-  const surfSel = document.getElementById('input-thumb-surface');
-  surfSel.innerHTML = Object.keys(surfaces).map(k =>
-    `<option value="${esc(k)}">${esc(surfaces[k] || k)}</option>`
-  ).join('');
-  surfSel.value = 'AUTO_UNIVERSAL';
-
-  // Tab switching & Run label
+  // Tabs & primary Run button label
   const RUN_LABELS = {
-    THUMBNAIL_AB_DUEL: '▶ Run Covers & Thumbnails',
-    PRE_SHOOT_CONCEPT_KILLER: '▶ Run Concept Killer',
-    ANALYZE_INBOX_AB_DUEL: '▶ Run Video A/B Duel',
-    CALIBRATE_NICHE_PAIRS: '▶ Run Niche Calibration',
-    LOG_REAL_OUTCOME: '▶ Log Outcome & Refit',
+    THUMBNAIL_AB_DUEL: 'Run Covers & Thumbnails',
+    PRE_SHOOT_CONCEPT_KILLER: 'Run Concept Killer',
+    ANALYZE_INBOX_AB_DUEL: 'Run Video A/B Duel',
+    CALIBRATE_NICHE_PAIRS: 'Run Niche Calibration',
+    LOG_REAL_OUTCOME: 'Log Outcome & Refit',
   };
   let activeMode = 'THUMBNAIL_AB_DUEL';
 
-  function switchTab(tabKey) {
+  function syncActiveTabState(tabKey) {
     document.querySelectorAll('#studio-tabs [data-tab]').forEach(btn => {
       const on = btn.dataset.tab === tabKey;
       btn.classList.toggle('is-active', on);
-      btn.classList.toggle('active', on);
       btn.setAttribute('aria-selected', on ? 'true' : 'false');
       btn.tabIndex = on ? 0 : -1;
       if (on) activeMode = btn.dataset.mode || activeMode;
@@ -997,64 +789,82 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
       const p = document.getElementById('panel-' + k);
       if (p) p.hidden = (k !== tabKey);
     });
-    document.getElementById('btn-run').textContent = RUN_LABELS[activeMode] || '▶ Run';
+    const runLbl = document.querySelector('#btn-run .m3-button__label');
+    if (runLbl) runLbl.textContent = RUN_LABELS[activeMode] || 'Run';
   }
   const tabHost = document.getElementById('studio-tabs');
   tabHost.addEventListener('m3:tabs-change', e => {
     const k = e.detail && e.detail.tab && e.detail.tab.dataset ? e.detail.tab.dataset.tab : null;
-    if (k) switchTab(k);
+    if (k) syncActiveTabState(k);
   });
   tabHost.querySelectorAll('[data-tab]').forEach(btn =>
-    btn.addEventListener('click', e => switchTab(e.currentTarget.dataset.tab))
+    btn.addEventListener('click', e => syncActiveTabState(e.currentTarget.dataset.tab))
   );
 
-  // Collapsible Settings Drawer
-  const advPanel = document.getElementById('advanced-panel');
-  document.getElementById('btn-toggle-settings').addEventListener('click', () => {
-    advPanel.hidden = !advPanel.hidden;
-  });
-  document.getElementById('input-llm-backend').addEventListener('change', e => {
-    document.getElementById('custom-api-fields').hidden = (e.target.value !== 'OPENAI_COMPAT_API');
+  // M3X Select change handler for conditional custom API fields
+  const llmSelEl = document.getElementById('select-llm-backend');
+  function updateCustomApiVis(val) {
+    document.getElementById('custom-api-fields').hidden = (val !== 'OPENAI_COMPAT_API');
+  }
+  llmSelEl.addEventListener('m3:change', e => {
+    const val = (e.detail && e.detail.value) || document.getElementById('input-llm-backend').value;
+    updateCustomApiVis(val);
   });
 
-  // Renderers for Folder Scans
-  function renderImageGrid(gridId, countId, scan, folderInputId, onAfterDelete) {
-    const items = (scan && scan.items) || [];
-    const cnt = scan && typeof scan.count === 'number' ? scan.count : items.length;
-    document.getElementById(countId).textContent = `${cnt} ${countId === 'comp-count-pill' ? 'rivals' : 'images'}`;
-    const grid = document.getElementById(gridId);
-    if (!items.length) {
-      grid.innerHTML = '';
-      return;
-    }
-    grid.innerHTML = items.map(it =>
-      `<div class="prev-tile">` +
-      `<button type="button" class="prev-del" data-del="${esc(it.name)}" title="Remove from folder">×</button>` +
-      `<div class="prev-img-box">${it.thumb_data_url ? `<img src="${esc(it.thumb_data_url)}" alt="${esc(it.name)}">` : '<span class="hint">No preview</span>'}</div>` +
-      `<div class="prev-name" title="${esc(it.name)}">${esc(it.name)}</div>` +
-      `<div class="prev-meta">${esc(it.aspect_label || '')} · ${esc(it.dims || '')}</div>` +
-      `</div>`
-    ).join('');
-    grid.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', async e => {
+  // Fallback Sheet open/close if CDN script is slow/offline
+  document.getElementById('btn-toggle-settings').addEventListener('click', () => {
+    if (window.M3X && typeof window.M3X.openSheet === 'function') return;
+    SHEET_EL.hidden = false;
+    SHEET_EL.classList.add('m3-sheet--open');
+  });
+  SHEET_EL.querySelectorAll('[data-m3-sheet-close]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      if (window.M3X && typeof window.M3X.closeSheet === 'function') return;
+      SHEET_EL.classList.remove('m3-sheet--open');
+      SHEET_EL.hidden = true;
+    })
+  );
+
+  // Dynamic renderers for folder scans
+  function bindDeleteButtons(gridEl, folderInputId, onAfterDelete) {
+    gridEl.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', async e => {
       const name = e.currentTarget.dataset.del;
       const folder = document.getElementById(folderInputId).value.trim();
       const resp = await callPy('neurolab.delete_file', [folder, name]);
       if (resp && resp.ok) {
-        toast(`Removed ${name}`);
+        notify('Removed ' + name);
         onAfterDelete();
       } else if (resp && resp.error) {
-        toast(resp.error);
+        notify(resp.error);
       }
     }));
   }
 
+  function renderImageGrid(gridId, countId, scan, folderInputId, onAfterDelete) {
+    const items = (scan && scan.items) || [];
+    const cnt = scan && typeof scan.count === 'number' ? scan.count : items.length;
+    document.getElementById(countId).textContent = cnt + ' ' + (countId === 'comp-count-pill' ? 'rivals' : 'images');
+    const grid = document.getElementById(gridId);
+    grid.innerHTML = items.map(it =>
+      '<article class="m3-card m3-card--outlined nl-prev-card">' +
+      '<button type="button" class="m3-icon-button m3-icon-button--tonal nl-prev-del" data-del="' + esc(it.name) + '" aria-label="Remove ' + esc(it.name) + '">' +
+      '<svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>' +
+      '</button>' +
+      '<div class="nl-prev-media">' + (it.thumb_data_url ? '<img src="' + esc(it.thumb_data_url) + '" alt="' + esc(it.name) + '" class="nl-prev-img">' : '<span class="m3-body-small nl-muted">No preview</span>') + '</div>' +
+      '<div class="nl-prev-body"><div class="m3-label-medium nl-ellipsis" title="' + esc(it.name) + '">' + esc(it.name) + '</div>' +
+      '<div class="m3-body-small nl-muted nl-mono">' + esc(it.aspect_label || '') + ' · ' + esc(it.dims || '') + '</div></div></article>'
+    ).join('');
+    bindDeleteButtons(grid, folderInputId, onAfterDelete);
+    if (window.M3X) { try { window.M3X.init(grid); } catch (_e) {} }
+  }
+
   function renderInboxList(scan) {
     const items = (scan && scan.items) || [];
-    document.getElementById('inbox-count-pill').textContent = `${scan ? scan.count || 0 : 0} videos`;
+    document.getElementById('inbox-count-pill').textContent = (scan ? scan.count || 0 : 0) + ' videos';
     const box = document.getElementById('inbox-file-list');
     box.innerHTML = items.length
-      ? items.map(it => `<div class="file-row"><span class="mono">${esc(it.name)}</span><span class="hint">${esc(it.size_mb)} MB</span></div>`).join('')
-      : '<div class="file-row"><span class="hint">No videos found in this folder yet.</span></div>';
+      ? items.map(it => '<div class="m3-list__item"><div class="m3-list__content"><span class="m3-list__headline nl-mono">' + esc(it.name) + '</span><span class="m3-list__supporting-text">' + esc(it.size_mb) + ' MB</span></div></div>').join('')
+      : '<div class="m3-list__item"><div class="m3-list__content"><span class="m3-list__supporting-text">No videos found in this folder yet.</span></div></div>';
   }
 
   function renderConceptsStatus(scan) {
@@ -1062,26 +872,18 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     const target = document.getElementById('input-concepts-csv').value.trim();
     const hit = items.find(x => x.name === target);
     document.getElementById('concepts-status').textContent = hit
-      ? `Found ${hit.name} (${hit.row_count} ideas, ${hit.size_kb} KB)`
-      : (items.length ? `${items.length} CSV file(s) found (${items.map(x => x.name).join(', ')})` : 'No ideas.csv found yet.');
+      ? 'Found ' + hit.name + ' (' + hit.row_count + ' ideas, ' + hit.size_kb + ' KB)'
+      : (items.length ? items.length + ' CSV file(s) found (' + items.map(x => x.name).join(', ') + ')' : 'No ideas.csv found yet.');
   }
 
   function renderPairsStatus(scan) {
     const pc = scan ? (scan.pair_count || scan.count || 0) : 0;
     const cc = scan ? (scan.creator_count || 0) : 0;
-    document.getElementById('pairs-count-pill').textContent = `${pc} pairs`;
+    document.getElementById('pairs-count-pill').textContent = pc + ' pairs';
     document.getElementById('pairs-summary').textContent = pc > 0
-      ? `Detected ${pc} matched pair(s) across ${cc} creator(s).`
+      ? 'Detected ' + pc + ' matched pair(s) across ' + cc + ' creator(s).'
       : 'No matched pairs found yet — add 4+ outlier/flop pairs.';
   }
-
-  // Initial scan hydration from Python
-  const initScans = STATE.scans || {};
-  renderImageGrid('thumb-preview-grid', 'thumb-count-pill', initScans.thumbnails, 'input-thumbnails-dir', scanThumbs);
-  renderImageGrid('comp-preview-grid', 'comp-count-pill', initScans.competitors, 'input-competitors-dir', scanComps);
-  renderInboxList(initScans.inbox);
-  renderConceptsStatus(initScans.concepts);
-  renderPairsStatus(initScans.pairs);
 
   async function scanThumbs() {
     const r = await callPy('neurolab.scan_folder', [document.getElementById('input-thumbnails-dir').value.trim(), 'images']);
@@ -1104,13 +906,17 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     if (r && !r.offline) renderPairsStatus(r);
   }
 
+  // Bind delete buttons on Python pre-rendered tiles immediately
+  bindDeleteButtons(document.getElementById('thumb-preview-grid'), 'input-thumbnails-dir', scanThumbs);
+  bindDeleteButtons(document.getElementById('comp-preview-grid'), 'input-competitors-dir', scanComps);
+
   document.getElementById('btn-scan-thumbs').addEventListener('click', scanThumbs);
   document.getElementById('btn-scan-comps').addEventListener('click', scanComps);
   document.getElementById('btn-scan-inbox').addEventListener('click', scanInbox);
   document.getElementById('btn-scan-concepts').addEventListener('click', scanConcepts);
   document.getElementById('btn-scan-pairs').addEventListener('click', scanPairs);
 
-  // Drag & Drop Upload Wiring
+  // Drag & Drop Uploads
   function readFileAsBase64(file) {
     return new Promise((resolve, reject) => {
       const fr = new FileReader();
@@ -1126,14 +932,14 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     let okCount = 0;
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
-      if (st) st.textContent = `Uploading ${i + 1}/${files.length}: ${f.name}...`;
+      if (st) st.textContent = 'Uploading ' + (i + 1) + '/' + files.length + ': ' + f.name + '...';
       const b64 = await readFileAsBase64(f);
       const resp = await callPy('neurolab.upload_file', [folder, f.name, b64]);
       if (resp && resp.ok) okCount++;
       else if (resp && resp.offline) { if (st) st.textContent = 'Preview mode (upload works live in Colab).'; return; }
-      else if (resp && resp.error) toast(`${f.name}: ${resp.error}`);
+      else if (resp && resp.error) notify(f.name + ': ' + resp.error);
     }
-    if (st) st.textContent = okCount ? `Uploaded ${okCount}/${files.length} file(s) to ${folder}.` : '';
+    if (st) st.textContent = okCount ? 'Uploaded ' + okCount + '/' + files.length + ' file(s) to ' + folder + '.' : '';
     if (okCount) afterFn();
   }
   function bindDropzone(dzId, inputId, folderInputId, statusId, afterFn) {
@@ -1141,10 +947,10 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     const inp = document.getElementById(inputId);
     dz.addEventListener('click', () => inp.click());
     dz.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
-    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
-    dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+    dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('is-drag-over'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('is-drag-over'));
     dz.addEventListener('drop', e => {
-      e.preventDefault(); dz.classList.remove('drag-over');
+      e.preventDefault(); dz.classList.remove('is-drag-over');
       uploadFilesTo(Array.from(e.dataTransfer.files || []), folderInputId, statusId, afterFn);
     });
     inp.addEventListener('change', () => {
@@ -1160,11 +966,11 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     const dir = document.getElementById('input-concepts-dir').value.trim();
     const fn = document.getElementById('input-concepts-csv').value.trim() || 'ideas.csv';
     const r = await callPy('neurolab.create_starter_csv', [dir, fn]);
-    if (r && r.ok) { toast(`Created ${r.name}`); scanConcepts(); }
-    else if (r && r.error) toast(r.error);
+    if (r && r.ok) { notify('Created ' + r.name); scanConcepts(); }
+    else if (r && r.error) notify(r.error);
   });
 
-  // Config Collector & Non-Blocking Runner
+  // Config Collector & Non-Blocking Background Runner
   function collectConfig() {
     return {
       MODE: activeMode,
@@ -1214,30 +1020,30 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     const banner = document.getElementById('shutdown-banner');
     const txt = document.getElementById('shutdown-text');
     banner.hidden = false;
-    txt.textContent = `${reason} Auto-disconnecting VM in ${shutdownSecs}s to save CU...`;
+    txt.textContent = reason + ' Auto-disconnecting VM in ' + shutdownSecs + 's to save CU...';
     shutdownTimer = setInterval(async () => {
       shutdownSecs -= 1;
       if (shutdownSecs <= 0) {
         clearShutdownCountdown();
         await callPy('neurolab.shutdown_now', []);
       } else {
-        txt.textContent = `${reason} Auto-disconnecting VM in ${shutdownSecs}s to save CU...`;
+        txt.textContent = reason + ' Auto-disconnecting VM in ' + shutdownSecs + 's to save CU...';
       }
     }, 1000);
   }
   document.getElementById('btn-cancel-shutdown').addEventListener('click', () => {
     clearShutdownCountdown();
-    toast('Auto-disconnect cancelled — runtime stays alive.');
+    notify('Auto-disconnect cancelled — runtime stays alive.');
   });
   document.getElementById('btn-shutdown-now').addEventListener('click', async () => {
     clearShutdownCountdown();
     const r = await callPy('neurolab.shutdown_now', []);
-    if (r && r.ok) toast('Disconnecting Colab runtime...');
+    if (r && r.ok) notify('Disconnecting Colab runtime...');
   });
 
   async function downloadOutput(pathStr) {
     const r = await callPy('neurolab.download_output', [pathStr]);
-    if (!r || !r.ok) { if (r && r.error) toast(r.error); return; }
+    if (!r || !r.ok) { if (r && r.error) notify(r.error); return; }
     const bin = atob(r.b64 || '');
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -1247,7 +1053,7 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
     a.download = r.name || 'report';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast(`Downloaded ${r.name}`);
+    notify('Downloaded ' + r.name);
   }
 
   async function pollLoop() {
@@ -1262,21 +1068,24 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
 
     if (st.done) {
       clearInterval(pollTimer); pollTimer = null;
+      document.getElementById('run-progress').hidden = true;
       document.getElementById('btn-run').disabled = false;
       if (st.error) {
         document.getElementById('run-status-text').textContent = 'Run failed — ' + st.error;
         if (st.unassign_on_error) startShutdownCountdown('Error saved to Drive.');
       } else {
-        document.getElementById('run-status-text').textContent = 'Completed — outputs saved to Google Drive';
+        document.getElementById('run-status-text').textContent = 'Completed — outputs verified on Google Drive';
         const outs = st.outputs || [];
         const row = document.getElementById('outputs-row');
         row.innerHTML = outs.map(o =>
-          `<button type="button" class="btn btn-sm" data-dl="${esc(o.path)}">⬇ ${esc(o.name)} (${esc(o.size_mb)} MB)</button>`
+          '<button type="button" class="m3-button m3-button--tonal m3-button--sm" data-dl="' + esc(o.path) + '" data-m3-ripple>' +
+          '<span class="m3-button__label">Download ' + esc(o.name) + ' (' + esc(o.size_mb) + ' MB)</span></button>'
         ).join('');
         row.querySelectorAll('[data-dl]').forEach(b =>
           b.addEventListener('click', e => downloadOutput(e.currentTarget.dataset.dl))
         );
         document.getElementById('outputs-card').hidden = (outs.length === 0);
+        if (window.M3X) { try { window.M3X.init(row); } catch (_e) {} }
         if (st.auto_unassign) startShutdownCountdown('All files verified on Drive.');
       }
     }
@@ -1299,23 +1108,370 @@ details.quiet-details > summary:hover { color: var(--nl-text); }
       return;
     }
     document.getElementById('btn-run').disabled = true;
+    document.getElementById('run-progress').hidden = false;
     document.getElementById('run-status-text').textContent = 'Running...';
     pollTimer = setInterval(pollLoop, 1000);
   });
+
+  // Expose STATE safely for inspection if needed
+  ROOT_EL.dataset.hardwareReady = String(Boolean((STATE.hardware || {}).has_cuda));
 })();
-</script>
-</body>
-</html>
 """
 
 
+def build_colab_studio_fragment(initial_state: Dict[str, Any]) -> str:
+    """Renders a pure M3X UI v1.0.0 HTML fragment (no DOCTYPE/html/head/body) for Google Colab."""
+    dirs = dict(initial_state.get("dirs") or {})
+    hw = dict(initial_state.get("hardware") or {})
+    scans = dict(initial_state.get("scans") or {})
+    surfaces_map = dict(initial_state.get("surfaces") or {k: v["label"] for k, v in THUMBNAIL_SURFACES_2026.items()})
+    drive_ready = bool(initial_state.get("drive_ready"))
+
+    hw_label = f"{hw.get('gpu_name', 'GPU')} · {hw.get('vram_gb', 0)} GB" if hw.get("has_cuda") else "CPU runtime"
+    drive_label = "Drive mounted" if drive_ready else "Local preview"
+    gpu_hint = (
+        f"GPU ready ({hw_label}) — drop 1–3 .mp4/.mov files into inbox above."
+        if hw.get("has_cuda")
+        else "Video mode uses L4 or T4 GPU (drop 1–3 .mp4/.mov files into inbox above)."
+    )
+
+    drive_root_val = str(dirs.get("root") or "/content/drive/MyDrive/NeuroLab")
+    thumbs_val = str(dirs.get("thumbnails") or "/content/drive/MyDrive/NeuroLab/thumbnails")
+    comps_val = str(dirs.get("thumbnails_competitors") or "/content/drive/MyDrive/NeuroLab/thumbnails/competitors")
+    concepts_val = str(dirs.get("concepts") or "/content/drive/MyDrive/NeuroLab/concepts")
+    inbox_val = str(dirs.get("inbox") or "/content/drive/MyDrive/NeuroLab/inbox")
+    pairs_val = str(dirs.get("pairs") or "/content/drive/MyDrive/NeuroLab/pairs")
+
+    thumb_scan = scans.get("thumbnails") or {}
+    comp_scan = scans.get("competitors") or {}
+    inbox_scan = scans.get("inbox") or {}
+    concepts_scan = scans.get("concepts") or {}
+    pairs_scan = scans.get("pairs") or {}
+
+    thumb_count_txt = f"{int(thumb_scan.get('count') or len(thumb_scan.get('items') or []))} images"
+    comp_count_txt = f"{int(comp_scan.get('count') or len(comp_scan.get('items') or []))} rivals"
+    inbox_count_txt = f"{int(inbox_scan.get('count') or len(inbox_scan.get('items') or []))} videos"
+    pairs_count_txt = f"{int(pairs_scan.get('pair_count') or pairs_scan.get('count') or 0)} pairs"
+
+    surface_opts = [(k, str(lbl)) for k, lbl in surfaces_map.items()]
+    platform_opts = [
+        ("UNIVERSAL", "UNIVERSAL (TT + IG + YT)"),
+        ("TIKTOK", "TIKTOK"),
+        ("IG_REELS", "IG_REELS"),
+        ("YT_SHORTS", "YT_SHORTS"),
+    ]
+    backend_opts = [
+        ("DEEPSEEK_OFFICIAL_API", "DEEPSEEK_OFFICIAL_API"),
+        ("LOCAL_QWEN3_COLAB", "LOCAL_QWEN3_COLAB"),
+        ("OPENAI_COMPAT_API", "OPENAI_COMPAT_API"),
+    ]
+    ds_opts = [
+        ("deepseek-flash", "deepseek-flash (Vision + Fast)"),
+        ("deepseek-v4-pro", "deepseek-v4-pro"),
+    ]
+
+    js_block = _STUDIO_JS_TEMPLATE.replace("__STATE_JSON__", _safe_json_for_script(initial_state))
+
+    return f"""<style>{_STUDIO_CSS}</style>
+<div id="neurolab-studio-root" data-m3-theme="dark" data-m3-scheme="baseline" data-m3-motion="expressive">
+  <div class="nl-shell">
+    <div class="nl-appbar-wrap">
+      <header class="m3-app-bar">
+        <div class="m3-app-bar__row">
+          <div style="display:flex;align-items:center;gap:var(--md-sys-spacing-3);flex-wrap:wrap;">
+            <h1 class="m3-app-bar__title m3-title-large">NeuroLab Studio</h1>
+            <div class="nl-status-chips">
+              <span class="m3-badge m3-badge--large m3-badge--secondary nl-mono" id="hw-pill">{html.escape(hw_label)}</span>
+              <span class="m3-badge m3-badge--large {'m3-badge--primary' if drive_ready else 'm3-badge--tonal'}" id="drive-pill">{html.escape(drive_label)}</span>
+            </div>
+          </div>
+          <div class="m3-app-bar__trailing">
+            <button type="button" class="m3-button m3-button--tonal m3-button--sm" id="btn-toggle-settings" data-m3-sheet-open="#settings-sheet" data-m3-ripple>
+              <span class="m3-button__label">Settings &amp; Theme</span>
+            </button>
+          </div>
+        </div>
+      </header>
+    </div>
+
+    <div class="m3-tabs m3-tabs--scrollable" id="studio-tabs">
+      <div class="m3-tabs__tablist" role="tablist" aria-label="NeuroLab workflow modes">
+        <button type="button" id="tab-thumbnails" class="m3-tabs__tab m3-state-layer is-active" role="tab" aria-selected="true" aria-controls="panel-thumbnails" data-mode="THUMBNAIL_AB_DUEL" data-tab="thumbnails" tabindex="0">
+          <span class="m3-tabs__content">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 19V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+            <span>Covers &amp; Thumbnails</span>
+          </span>
+        </button>
+        <button type="button" id="tab-concepts" class="m3-tabs__tab m3-state-layer" role="tab" aria-selected="false" aria-controls="panel-concepts" data-mode="PRE_SHOOT_CONCEPT_KILLER" data-tab="concepts" tabindex="-1">
+          <span class="m3-tabs__content">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+            <span>Pre-Shoot Concepts</span>
+          </span>
+        </button>
+        <button type="button" id="tab-inbox" class="m3-tabs__tab m3-state-layer" role="tab" aria-selected="false" aria-controls="panel-inbox" data-mode="ANALYZE_INBOX_AB_DUEL" data-tab="inbox" tabindex="-1">
+          <span class="m3-tabs__content">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+            <span>Video A/B Duel</span>
+          </span>
+        </button>
+        <button type="button" id="tab-pairs" class="m3-tabs__tab m3-state-layer" role="tab" aria-selected="false" aria-controls="panel-pairs" data-mode="CALIBRATE_NICHE_PAIRS" data-tab="pairs" tabindex="-1">
+          <span class="m3-tabs__content">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z"/></svg>
+            <span>Calibrate Niche</span>
+          </span>
+        </button>
+        <button type="button" id="tab-outcome" class="m3-tabs__tab m3-state-layer" role="tab" aria-selected="false" aria-controls="panel-outcome" data-mode="LOG_REAL_OUTCOME" data-tab="outcome" tabindex="-1">
+          <span class="m3-tabs__content">
+            <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            <span>Log Real Outcome</span>
+          </span>
+        </button>
+        <span class="m3-tabs__indicator" aria-hidden="true"></span>
+      </div>
+
+      <div class="m3-tabs__panels">
+        <!-- MODE 5: COVERS & THUMBNAILS -->
+        <section id="panel-thumbnails" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-thumbnails">
+          <article class="m3-card m3-card--elevated">
+            <div class="m3-card__body nl-card-pad">
+              <div class="nl-row-path">
+                {_m3_text_field("input-thumbnails-dir", "Thumbnails Folder (Drive or custom path)", thumbs_val, mono=True)}
+                <button type="button" class="m3-button m3-button--outlined m3-button--md" id="btn-scan-thumbs" data-m3-ripple><span class="m3-button__label">Scan</span></button>
+                <span class="m3-badge m3-badge--large m3-badge--tonal nl-mono" id="thumb-count-pill">{html.escape(thumb_count_txt)}</span>
+              </div>
+
+              <div class="m3-card m3-card--outlined m3-state-layer nl-dropzone" id="thumb-dropzone" role="button" tabindex="0" aria-label="Drop or click to upload cover images">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+                <span class="m3-title-small">Drop thumbnail or cover images here, or click to browse</span>
+                <span class="m3-body-small nl-muted">PNG, JPG, WebP · any aspect ratio (16:9, 9:16, 4:5, 1.91:1, 1:1, 2:3) · saved directly to folder above</span>
+                <input type="file" id="thumb-file-input" multiple accept="image/*" hidden>
+              </div>
+              <p class="m3-body-small nl-muted" id="thumb-upload-status" style="margin:0;"></p>
+              <div class="nl-prev-grid" id="thumb-preview-grid">{_render_initial_image_tiles(thumb_scan)}</div>
+
+              <div class="nl-grid-2">
+                {_m3_select("select-thumb-surface", "input-thumb-surface", "Target Surface / Aspect", surface_opts, "AUTO_UNIVERSAL")}
+                {_m3_text_field("input-video-title", "Headline / Title (optional)", "", supporting="Checks curiosity gap & title redundancy")}
+              </div>
+              {_m3_text_field("input-video-premise", "Content Premise (optional)", "", supporting="1 short line describing what the video or article delivers")}
+
+              <hr class="m3-divider">
+              <div class="m3-accordion" data-m3-accordion>
+                <details class="m3-accordion__item" id="competitors-details">
+                  <summary class="m3-accordion__trigger m3-state-layer">
+                    <span class="m3-accordion__trigger-text">
+                      <span class="m3-accordion__title">Compare against rival covers (optional)</span>
+                      <span class="m3-accordion__subtitle">Drop 3–8 niche competitors to measure 3×2 Feed Pop-Out</span>
+                    </span>
+                    <svg class="m3-icon m3-accordion__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.59 8.59L12 13.17 7.41 8.59 6 10l6 6 6-6z"/></svg>
+                  </summary>
+                  <div class="m3-accordion__content nl-card-pad" style="padding-inline:0;">
+                    <div class="nl-row-path">
+                      {_m3_text_field("input-competitors-dir", "Competitors Folder", comps_val, mono=True)}
+                      <button type="button" class="m3-button m3-button--outlined m3-button--sm" id="btn-scan-comps" data-m3-ripple><span class="m3-button__label">Scan</span></button>
+                      <span class="m3-badge m3-badge--large m3-badge--tonal nl-mono" id="comp-count-pill">{html.escape(comp_count_txt)}</span>
+                    </div>
+                    <div class="m3-card m3-card--outlined m3-state-layer nl-dropzone" id="comp-dropzone" role="button" tabindex="0">
+                      <span class="m3-title-small">Drop 3–8 rival covers here, or click to browse</span>
+                      <input type="file" id="comp-file-input" multiple accept="image/*" hidden>
+                    </div>
+                    <div class="nl-prev-grid" id="comp-preview-grid">{_render_initial_image_tiles(comp_scan)}</div>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- MODE 1: PRE-SHOOT CONCEPTS -->
+        <section id="panel-concepts" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-concepts" hidden>
+          <article class="m3-card m3-card--elevated">
+            <div class="m3-card__body nl-card-pad">
+              <div class="nl-grid-2">
+                {_m3_text_field("input-concepts-dir", "Concepts Folder", concepts_val, mono=True)}
+                <div style="display:grid;grid-template-columns:1fr auto;gap:var(--md-sys-spacing-2);align-items:center;">
+                  {_m3_text_field("input-concepts-csv", "CSV Filename", "ideas.csv", mono=True)}
+                  <button type="button" class="m3-button m3-button--outlined m3-button--md" id="btn-scan-concepts" data-m3-ripple><span class="m3-button__label">Scan</span></button>
+                </div>
+              </div>
+              <div class="m3-card m3-card--outlined m3-state-layer nl-dropzone" id="csv-dropzone" role="button" tabindex="0">
+                <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                <span class="m3-title-small">Drop ideas.csv here, or click to browse</span>
+                <span class="m3-body-small nl-muted">Required columns: idea_id, hook_line, premise, payoff</span>
+                <input type="file" id="csv-file-input" accept=".csv,text/csv" hidden>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--md-sys-spacing-3);flex-wrap:wrap;">
+                <button type="button" class="m3-button m3-button--tonal m3-button--sm" id="btn-create-csv" data-m3-ripple><span class="m3-button__label">Create Starter ideas.csv</span></button>
+                <span class="m3-body-small nl-muted" id="concepts-status">{html.escape(_format_initial_concepts_status(concepts_scan))}</span>
+              </div>
+              <div style="max-inline-size:260px;">
+                {_m3_text_field("input-greenlight-frac", "Greenlight Top Fraction", "0.15", input_type="number", step="0.05", min_v="0.05", max_v="0.50", mono=True)}
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- MODE 2: VIDEO A/B DUEL -->
+        <section id="panel-inbox" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-inbox" hidden>
+          <article class="m3-card m3-card--elevated">
+            <div class="m3-card__body nl-card-pad">
+              <div class="nl-row-path">
+                {_m3_text_field("input-inbox-dir", "Video Inbox Folder", inbox_val, mono=True)}
+                <button type="button" class="m3-button m3-button--outlined m3-button--md" id="btn-scan-inbox" data-m3-ripple><span class="m3-button__label">Scan</span></button>
+                <span class="m3-badge m3-badge--large m3-badge--tonal nl-mono" id="inbox-count-pill">{html.escape(inbox_count_txt)}</span>
+              </div>
+              <div class="m3-list" id="inbox-file-list" role="list">{_render_initial_inbox_rows(inbox_scan)}</div>
+              <div class="nl-grid-2">
+                {_m3_select("select-target-platform", "input-target-platform", "Target Vertical Platform", platform_opts, "UNIVERSAL")}
+                <p class="m3-body-small nl-muted" id="gpu-hint" style="align-self:center;margin:0;">{html.escape(gpu_hint)}</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- MODE 3: CALIBRATE NICHE -->
+        <section id="panel-pairs" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-pairs" hidden>
+          <article class="m3-card m3-card--elevated">
+            <div class="m3-card__body nl-card-pad">
+              <div class="nl-row-path">
+                {_m3_text_field("input-pairs-dir", "Matched Pairs Folder", pairs_val, mono=True)}
+                <button type="button" class="m3-button m3-button--outlined m3-button--md" id="btn-scan-pairs" data-m3-ripple><span class="m3-button__label">Scan</span></button>
+                <span class="m3-badge m3-badge--large m3-badge--tonal nl-mono" id="pairs-count-pill">{html.escape(pairs_count_txt)}</span>
+              </div>
+              <div class="m3-banner m3-banner--tonal" role="region" aria-label="Pairs status">
+                <div class="m3-banner__content">
+                  <p class="m3-banner__message" id="pairs-summary">{html.escape(_format_initial_pairs_summary(pairs_scan))}</p>
+                </div>
+              </div>
+              <p class="m3-body-small nl-muted" style="margin:0;">Structure: <span class="nl-mono">pairs/&lt;creator_id&gt;/pair_01/outlier.mp4 + flop.mp4</span> (add 4+ matched pairs).</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- MODE 4: LOG REAL OUTCOME -->
+        <section id="panel-outcome" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-outcome" hidden>
+          <article class="m3-card m3-card--elevated">
+            <div class="m3-card__body nl-card-pad">
+              <div class="nl-grid-2">
+                {_m3_text_field("input-outcome-inbox-dir", "Inbox Folder (synced)", inbox_val, mono=True)}
+                {_m3_text_field("input-outcome-creator", "Creator ID", "SELF_USER")}
+              </div>
+              <div class="nl-grid-2">
+                {_m3_text_field("input-outcome-winner", "Winner Filename", "hook_B.mp4", mono=True)}
+                {_m3_text_field("input-outcome-flop", "Flop Filename", "hook_A.mp4", mono=True)}
+              </div>
+              <div class="nl-grid-2">
+                {_m3_text_field("input-outcome-win-views", "Winner Views", "85000", input_type="number", mono=True)}
+                {_m3_text_field("input-outcome-flop-views", "Flop Views", "4200", input_type="number", mono=True)}
+              </div>
+              {_m3_text_field("input-outcome-notes", "Notes", "Stronger Frame-0 clarity and delayed payoff")}
+            </div>
+          </article>
+        </section>
+      </div>
+    </div>
+
+    <article class="m3-card m3-card--filled">
+      <div class="nl-action-bar">
+        {_m3_text_field("input-niche", "Niche / Audience", "tech & AI creators")}
+        <button type="button" class="m3-button m3-button--filled m3-button--md" id="btn-run" data-m3-ripple>
+          <span class="m3-button__label">Run Covers &amp; Thumbnails</span>
+        </button>
+        <button type="button" class="m3-button m3-button--outlined m3-button--md" id="btn-shutdown-now" data-m3-ripple>
+          <span class="m3-button__label">Disconnect VM</span>
+        </button>
+      </div>
+    </article>
+
+    <article class="m3-card m3-card--outlined" id="run-panel" hidden>
+      <div class="m3-card__body nl-card-pad">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:var(--md-sys-spacing-2);flex-wrap:wrap;">
+          <span class="m3-title-small" id="run-status-text">Idle</span>
+          <span class="m3-badge m3-badge--large m3-badge--tonal nl-mono" id="run-mode-pill"></span>
+        </div>
+        <div class="m3-progress m3-progress--wavy m3-progress--indeterminate" id="run-progress" role="progressbar" aria-label="Running analysis" hidden>
+          <div class="m3-progress__linear" aria-hidden="true">
+            <div class="m3-progress__active"><svg class="m3-progress__wave-svg" viewBox="0 0 1600 12" width="1600" height="12"><path class="m3-progress__wave-path"/></svg></div>
+            <div class="m3-progress__active-secondary"></div>
+            <div class="m3-progress__track"><span class="m3-progress__stop"></span></div>
+          </div>
+        </div>
+        <pre class="nl-log-pre" id="run-log"></pre>
+        <div id="outputs-card" hidden>
+          <div class="m3-label-large" style="margin-block-end:var(--md-sys-spacing-2);">Generated Reports &amp; Files (verified on Drive)</div>
+          <div class="nl-out-row" id="outputs-row"></div>
+        </div>
+        <div class="m3-banner m3-banner--tonal" id="shutdown-banner" role="region" aria-label="Auto disconnect countdown" hidden>
+          <div class="m3-banner__content">
+            <p class="m3-banner__message" id="shutdown-text">Auto-disconnecting VM in 15s to save CU...</p>
+          </div>
+          <div class="m3-banner__actions">
+            <button type="button" class="m3-button m3-button--text m3-banner__action" id="btn-cancel-shutdown">Keep Runtime Alive</button>
+          </div>
+        </div>
+      </div>
+    </article>
+  </div>
+</div>
+
+<!-- Trailing M3X Settings & Theme Studio Side Sheet -->
+<div id="settings-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" role="dialog" aria-modal="true" aria-labelledby="settings-sheet-title" hidden>
+  <div class="m3-sheet__scrim" aria-hidden="true"></div>
+  <div class="m3-sheet__panel">
+    <div class="m3-sheet__header">
+      <h2 id="settings-sheet-title" class="m3-sheet__title">Settings &amp; Theme</h2>
+      <button type="button" class="m3-sheet__close" aria-label="Close settings" data-m3-sheet-close>
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+    <div class="m3-sheet__body nl-card-pad">
+      <div class="m3-title-small">Engine Configuration</div>
+      {_m3_text_field("input-drive-root", "Drive Root", drive_root_val, mono=True)}
+      {_m3_select("select-llm-backend", "input-llm-backend", "LLM Backend", backend_opts, "DEEPSEEK_OFFICIAL_API")}
+      {_m3_select("select-deepseek-model", "input-deepseek-model", "DeepSeek Model", ds_opts, "deepseek-flash")}
+      <div id="custom-api-fields" hidden style="display:grid;gap:var(--md-sys-spacing-3);">
+        {_m3_text_field("input-api-base-url", "OpenAI-Compat Base URL", "https://openrouter.ai/api/v1", mono=True)}
+        {_m3_text_field("input-api-model", "Custom API Model", "qwen/qwen3-8b", mono=True)}
+      </div>
+      {_m3_text_field("input-embed-mb", "HTML Embed Limit (MB)", "28", input_type="number", step="1", mono=True)}
+      <div class="nl-switches">
+        {_m3_switch("input-enable-vlm", "Frame-0 / End VLM Critique", True)}
+        {_m3_switch("input-auto-unassign", "Auto-disconnect VM when finished", True)}
+        {_m3_switch("input-unassign-error", "Disconnect VM on error", True)}
+        {_m3_switch("input-force-recompute", "Force recompute cache", False)}
+      </div>
+      <hr class="m3-divider">
+      <div class="m3-title-small">Appearance</div>
+      <section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>
+    </div>
+  </div>
+</div>
+
+<div class="nl-inline-toast m3-body-medium" id="studio-toast" role="status" aria-live="polite"></div>
+<script>{js_block}</script>"""
+
+
 def build_colab_studio_html(initial_state: Dict[str, Any]) -> str:
-    """Renders the calm monochrome-first M3X NeuroLab Studio Control Panel HTML."""
-    return _STUDIO_TEMPLATE.replace("__STATE_JSON__", _safe_json_for_script(initial_state))
+    """Wraps the M3X Studio fragment in a standalone HTML5 document for local preview & testing."""
+    frag = build_colab_studio_fragment(initial_state)
+    return (
+        '<!doctype html>\n'
+        '<html lang="en" data-m3-theme="dark" data-m3-scheme="baseline" data-m3-motion="expressive">\n'
+        '<head>\n'
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
+        '<title>NeuroLab Studio</title>\n'
+        '<link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">\n'
+        '</head>\n'
+        '<body style="margin:0;padding:12px;background:var(--md-sys-color-surface);">\n'
+        f'{frag}\n'
+        '<script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>\n'
+        '</body>\n</html>\n'
+    )
 
 
 def launch_colab_studio(drive_root: str = "/content/drive/MyDrive/NeuroLab") -> None:
-    """Mounts Drive (if needed), scans folders, registers Colab RPC callbacks, and renders Studio UI."""
+    """Mounts Drive (if needed), scans folders, registers Colab RPC callbacks, and renders pure M3X fragment."""
     try:
         from google.colab import drive, output, runtime  # type: ignore[import-not-found]
         from IPython.display import HTML, JSON, display  # type: ignore[import-not-found]
@@ -1373,4 +1529,4 @@ def launch_colab_studio(drive_root: str = "/content/drive/MyDrive/NeuroLab") -> 
             "pairs": scan_folder_state(dirs["pairs"], "pairs"),
         },
     }
-    display(HTML(build_colab_studio_html(initial_state)))
+    display(HTML(build_colab_studio_fragment(initial_state)))

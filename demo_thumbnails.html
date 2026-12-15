@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-m3-theme="dark" data-m3-scheme="neutral" data-m3-motion="expressive">
+<html lang="en" data-m3-theme="dark" data-m3-scheme="baseline" data-m3-motion="expressive">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -7,14 +7,14 @@
 <link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
 <style>
 :root {
-  --bg: var(--md-sys-color-surface, #0E1116);
-  --card: var(--md-sys-color-surface-container-low, #141922);
-  --card-2: var(--md-sys-color-surface-container, #1B222E);
-  --border: var(--md-sys-color-outline-variant, rgba(255,255,255,0.09));
-  --text: var(--md-sys-color-on-surface, #E2E8F0);
-  --muted: var(--md-sys-color-on-surface-variant, #8B95A5);
-  --dim: var(--md-sys-color-outline, #5F6B7E);
-  --accent: var(--md-sys-color-primary, #CBD5E1);
+  --bg: var(--md-sys-color-surface);
+  --card: var(--md-sys-color-surface-container-low);
+  --card-2: var(--md-sys-color-surface-container);
+  --border: var(--md-sys-color-outline-variant);
+  --text: var(--md-sys-color-on-surface);
+  --muted: var(--md-sys-color-on-surface-variant);
+  --dim: var(--md-sys-color-outline);
+  --accent: var(--md-sys-color-primary);
   --emerald: #10B981;
   --emerald-bg: rgba(16,185,129,0.09);
   --crimson: #EF4444;
@@ -794,7 +794,7 @@ html, body {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     if (window.M3X && typeof window.M3X.toast === 'function') {
-      try { window.M3X.toast('Exported thumbnail_fix_cutlist.md', { tone: 'success' }); } catch (_e) {}
+      try { window.M3X.toast({ message: 'Exported thumbnail_fix_cutlist.md' }); } catch (_e) {}
     }
   });
 

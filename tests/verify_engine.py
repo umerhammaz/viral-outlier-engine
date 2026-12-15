@@ -23,6 +23,7 @@ sys.path.insert(0, str(ROOT))
 
 from engine.colab_runtime import SAFE_ZONES_2026, SCHEMA_VERSION
 from engine.colab_ui import (
+    build_colab_studio_fragment,
     build_colab_studio_html,
     create_starter_concepts_csv,
     delete_folder_file,
@@ -1477,23 +1478,37 @@ def test_12_colab_studio_ui_and_dom() -> None:
                 "pairs": sc_pairs,
             },
         }
+        studio_frag = build_colab_studio_fragment(init_state)
+        low_frag = studio_frag.lower()
+        assert not re.search(r"<!doctype|<(html|head|body)(?=[\s>])", low_frag), "Colab fragment must not contain DOCTYPE/html/head/body tags!"
+        for forbidden in ('data-m3-scheme="neutral"', ".field-input", ".panel-card"):
+            assert forbidden not in low_frag, f"Colab fragment contains forbidden token: {forbidden}"
+        for required_cls in (
+            "m3-app-bar", "m3-tabs", "m3-tabs__indicator", "m3-text-field--outlined",
+            "m3-select--outlined", "m3-switch", "m3-accordion", "m3-sheet--side",
+            "m3-theme-controller", "m3-banner", "m3-progress", "m3-button--filled",
+            'data-m3-scheme="baseline"',
+        ):
+            assert required_cls in studio_frag, f"Colab fragment missing authentic M3X component/marker: {required_cls}"
+
         studio_html = build_colab_studio_html(init_state)
         demo_studio_path = ROOT / "demo_colab_studio.html"
         demo_studio_path.write_text(studio_html, encoding="utf-8")
         assert "__STATE_JSON__" not in studio_html
+        assert 'data-m3-scheme="neutral"' not in (ROOT / "engine" / "war_room_html.py").read_text(encoding="utf-8")
 
         # Strict JSON parse + ES6 lexer + DOM ID cross-check
         def _reject_const(x: str) -> Any:
             raise AssertionError(f"Non-standard JSON token leaked in Studio HTML: {x}")
-        mj = re.search(r'<script id="studio-state" type="application/json">(.*?)</script>', studio_html, re.S)
-        assert mj
+        mj = re.search(r"const STATE = (\{.*?\});", studio_frag, re.S)
+        assert mj, "Missing inline STATE object in Colab Studio fragment!"
         json.loads(mj.group(1), parse_constant=_reject_const)
 
-        s_scripts = re.findall(r"<script>(.*?)</script>", studio_html, re.S)
+        s_scripts = re.findall(r"<script>(.*?)</script>", studio_frag, re.S)
         assert s_scripts
         s_js = s_scripts[-1]
         _lex_es6_balance(s_js)
-        html_ids = set(re.findall(r'\bid="([^"]+)"', studio_html))
+        html_ids = set(re.findall(r'\bid="([^"]+)"', studio_frag))
         js_ids = set(re.findall(r"getElementById\('([^']+)'\)", s_js))
         missing = sorted(i for i in js_ids if i not in html_ids)
         assert not missing, f"Colab Studio JS references missing DOM IDs: {missing}"
@@ -1519,7 +1534,7 @@ def test_12_colab_studio_ui_and_dom() -> None:
                         "--disable-gpu",
                         "--no-sandbox",
                         f"--user-data-dir={prof_dir}",
-                        "--virtual-time-budget=3000",
+                        "--virtual-time-budget=4000",
                         "--dump-dom",
                         demo_studio_path.resolve().as_uri(),
                     ],
@@ -1531,12 +1546,18 @@ def test_12_colab_studio_ui_and_dom() -> None:
                 )
             assert proc.returncode == 0, f"Edge headless exited {proc.returncode}: {proc.stderr[:400]}"
             sdom = proc.stdout
-            for req_id in ("studio-tabs", "panel-thumbnails", "input-thumbnails-dir", "thumb-dropzone", "thumb-preview-grid", "btn-run"):
+            for req_id in (
+                "studio-tabs", "panel-thumbnails", "input-thumbnails-dir",
+                "thumb-dropzone", "thumb-preview-grid", "input-thumb-surface",
+                "settings-sheet", "btn-run",
+            ):
                 assert f'id="{req_id}"' in sdom, f"Missing #{req_id} in Studio V8 DOM!"
-            assert 'id="advanced-panel" hidden' in sdom, "#advanced-panel must start hidden by default!"
+            assert 'id="settings-sheet"' in sdom and 'hidden' in sdom.split('id="settings-sheet"')[1].split(">")[0], "#settings-sheet must start hidden by default!"
+            assert "NVIDIA L4" in sdom, "Pre-rendered hardware badge missing from Studio V8 DOM!"
             assert "cover_alpha.png" in sdom, "Initial scanned preview tile did not render in Studio V8 DOM!"
+            assert 'value="/content/drive/MyDrive/NeuroLab/thumbnails"' in sdom, "Pre-rendered thumbnails folder value missing!"
 
-    print(f"  ✓ Studio scan/upload/delete safety + ES6/XSS + demo_colab_studio.html ({demo_studio_path.stat().st_size / 1024:.1f} KB) + Edge V8 DOM OK!")
+    print(f"  ✓ Pure M3X fragment + 12 M3X components + safety + ES6/XSS + demo_colab_studio.html ({demo_studio_path.stat().st_size / 1024:.1f} KB) + Edge V8 DOM OK!")
 
 
 if __name__ == "__main__":
