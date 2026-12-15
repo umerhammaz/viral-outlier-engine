@@ -51,8 +51,8 @@ HEADER_MD = f"""# NeuroLab — Viral Outlier Engine v2.2 (Thin 1-Cell Colab Pro 
 ### 10-Second Setup
 1. Open Colab's **🔑 Secrets** sidebar, add **`DEEPSEEK_API_KEY`**, paste your official DeepSeek key, and toggle **Notebook access ON** *(or switch `LLM_BACKEND` to `LOCAL_QWEN3_COLAB` for zero-API local GPU mode)*.
 2. Pick your runtime:
-   - **CPU** for `PRE_SHOOT_CONCEPT_KILLER` (w/ DeepSeek API) or `LOG_REAL_OUTCOME`.
-   - **L4 GPU** *(recommended)* or **T4 GPU** for `ANALYZE_INBOX_AB_DUEL` / `CALIBRATE_NICHE_PAIRS`.
+   - **CPU** for `PRE_SHOOT_CONCEPT_KILLER` (w/ DeepSeek API), `THUMBNAIL_AB_DUEL` (w/ DeepSeek API), or `LOG_REAL_OUTCOME`.
+   - **L4 GPU** *(recommended)* or **T4 GPU** for `ANALYZE_INBOX_AB_DUEL`, `CALIBRATE_NICHE_PAIRS`, or GPU-boosted `THUMBNAIL_AB_DUEL` (`UNISAL` + `SigLIP 2`).
 3. Select `MODE` below and click **▶ Play** (or **`Runtime → Run all`**). Code is pulled automatically from GitHub (`{REPO_URL}`), executed, verified on Google Drive, and the VM shuts down automatically when done.
 """
 
@@ -62,7 +62,7 @@ import sys
 from pathlib import Path
 
 # --- Core Mode & Niche ---
-MODE = "ANALYZE_INBOX_AB_DUEL"  # @param ["PRE_SHOOT_CONCEPT_KILLER", "ANALYZE_INBOX_AB_DUEL", "CALIBRATE_NICHE_PAIRS", "LOG_REAL_OUTCOME"]
+MODE = "ANALYZE_INBOX_AB_DUEL"  # @param ["PRE_SHOOT_CONCEPT_KILLER", "THUMBNAIL_AB_DUEL", "ANALYZE_INBOX_AB_DUEL", "CALIBRATE_NICHE_PAIRS", "LOG_REAL_OUTCOME"]
 NICHE = "tech & AI creators"  # @param {{type:"string"}}
 TARGET_PLATFORM = "UNIVERSAL"  # @param ["UNIVERSAL", "TIKTOK", "IG_REELS", "YT_SHORTS"]
 DRIVE_ROOT = "/content/drive/MyDrive/NeuroLab"  # @param {{type:"string"}}
@@ -83,6 +83,11 @@ EMBED_THRESHOLD_MB = 28.0  # @param {{type:"number"}}
 # --- Mode 1: PRE_SHOOT_CONCEPT_KILLER ---
 CONCEPTS_CSV = "ideas.csv"  # @param {{type:"string"}}
 GREENLIGHT_FRACTION = 0.15  # @param {{type:"number"}}
+
+# --- Mode 5: THUMBNAIL_AB_DUEL (All Social Platforms & Web Articles) ---
+THUMBNAIL_SURFACE = "AUTO_UNIVERSAL"  # @param ["AUTO_UNIVERSAL", "YOUTUBE_16X9", "SHORTS_REELS_TIKTOK_9X16", "INSTAGRAM_FEED_4X5", "WEB_ARTICLE_OG_DISCOVER", "SQUARE_1X1", "PINTEREST_2X3"]
+VIDEO_TITLE = ""  # @param {{type:"string"}}
+VIDEO_PREMISE = ""  # @param {{type:"string"}}
 
 # --- Mode 4: LOG_REAL_OUTCOME ---
 OUTCOME_CREATOR_ID = "SELF_USER"  # @param {{type:"string"}}
@@ -128,6 +133,9 @@ CONFIG = {{
     "EMBED_THRESHOLD_MB": EMBED_THRESHOLD_MB,
     "CONCEPTS_CSV": CONCEPTS_CSV,
     "GREENLIGHT_FRACTION": GREENLIGHT_FRACTION,
+    "THUMBNAIL_SURFACE": THUMBNAIL_SURFACE,
+    "VIDEO_TITLE": VIDEO_TITLE,
+    "VIDEO_PREMISE": VIDEO_PREMISE,
     "OUTCOME_CREATOR_ID": OUTCOME_CREATOR_ID,
     "OUTCOME_WINNER_FILE": OUTCOME_WINNER_FILE,
     "OUTCOME_FLOP_FILE": OUTCOME_FLOP_FILE,

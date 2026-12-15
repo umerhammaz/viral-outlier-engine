@@ -266,6 +266,8 @@ def ensure_drive_layout(drive_root: Path) -> Dict[str, Path]:
         "outcomes": root / "outcomes",
         "models": root / "models",
         "snapshots": root / "models" / "snapshots",
+        "thumbnails": root / "thumbnails",
+        "thumbnails_competitors": root / "thumbnails" / "competitors",
         "logs": root / "logs",
         "reports": root / "reports",
     }

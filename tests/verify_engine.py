@@ -1,4 +1,4 @@
-"""Comprehensive 10-part local CPU perfection verification suite + demo HTML generator."""
+"""Comprehensive 11-part local CPU perfection verification suite + demo HTML generator."""
 
 from __future__ import annotations
 
@@ -49,7 +49,20 @@ from engine.signals import (
     compute_saliency_metrics_from_map,
     pack_saliency_tensor,
 )
-from engine.war_room_html import build_concepts_html, build_war_room_html
+from engine.thumbnails import (
+    THUMBNAIL_SURFACES_2026,
+    build_thumbnail_duel_schedule,
+    classify_aspect_ratio,
+    compute_dual_mode_edge_contrast,
+    compute_title_redundancy,
+    compute_visual_clutter_metrics,
+    evaluate_surface_compliance,
+    fit_position_debiased_bt,
+    resolve_surface_masks,
+    rgb_to_lab,
+    run_thumbnail_ab_duel,
+)
+from engine.war_room_html import build_concepts_html, build_thumbnails_html, build_war_room_html
 
 
 # --- Mock LLM Backends for offline CPU stress testing ---
@@ -139,7 +152,7 @@ class _ConceptTournamentMockLLM:
 # --- 1. Syntax & Imports ---
 
 def test_01_syntax_and_imports() -> None:
-    print("[1/10] Auditing Python syntax across all engine modules & build_notebook.py...")
+    print("[1/11] Auditing Python syntax across all engine modules & build_notebook.py...")
     for py in sorted((ROOT / "engine").glob("*.py")):
         ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
     ast.parse((ROOT / "build_notebook.py").read_text(encoding="utf-8"), filename="build_notebook.py")
@@ -155,7 +168,7 @@ def test_01_syntax_and_imports() -> None:
 # --- 2. Notebook Build & AST Audit ---
 
 def test_02_notebook_structure_and_cells() -> None:
-    print("[2/10] Building & auditing thin 1-cell Viral_Outlier_Engine_Colab_Pro.ipynb + engine/runner.py...")
+    print("[2/11] Building & auditing thin 1-cell Viral_Outlier_Engine_Colab_Pro.ipynb + engine/runner.py...")
     subprocess.run([sys.executable, str(ROOT / "build_notebook.py")], check=True)
     nb_path = ROOT / "Viral_Outlier_Engine_Colab_Pro.ipynb"
     assert nb_path.exists() and nb_path.stat().st_size < 15_000, f"Expected thin <15KB notebook, got {nb_path.stat().st_size}"
@@ -172,6 +185,10 @@ def test_02_notebook_structure_and_cells() -> None:
         "DEEPSEEK_OFFICIAL_API",
         "deepseek-flash",
         "deepseek-v4-pro",
+        "THUMBNAIL_AB_DUEL",
+        "THUMBNAIL_SURFACE",
+        "AUTO_UNIVERSAL",
+        "WEB_ARTICLE_OG_DISCOVER",
         "run_from_colab",
     ):
         assert req in code_src, f"Missing launcher requirement in notebook: {req}"
@@ -192,6 +209,9 @@ def test_02_notebook_structure_and_cells() -> None:
         "RTLD_GLOBAL",
         "https://api.deepseek.com",
         "DEEPSEEK_API_KEY",
+        "THUMBNAIL_AB_DUEL",
+        "run_thumbnail_ab_duel",
+        "build_thumbnails_html",
     ):
         assert req in runner_src, f"Missing v2.2 requirement in engine/runner.py: {req}"
     print(f"  ✓ Valid thin nbformat v4 ({nb_path.stat().st_size / 1024:.1f} KB, 1 code cell) + all engine/runner.py markers verified.")
@@ -1088,6 +1108,290 @@ def test_10_headless_edge_v8_dom(out_html: Path, concepts_html: Path) -> None:
     print("  ✓ Real Edge Chromium V8 rendered War Room (5 panels + #appearance-sheet) & sortable Concepts table!")
 
 
+# --- 11. Universal Visual Cover & Thumbnail Engine + M3X Lab DOM Verification ---
+
+def _make_synthetic_thumbnail_files(tmp_dir: Path) -> Tuple[List[Path], List[Path]]:
+    from PIL import Image, ImageDraw
+
+    rng = np.random.default_rng(77)
+
+    # A: Clean 16:9 hero — bright crisp cyan subject on calm slate mid-tone background
+    a_arr = np.full((720, 1280, 3), (48, 58, 74), dtype=np.uint8)
+    yy, xx = np.mgrid[0:720, 0:1280]
+    blob = np.exp(-0.5 * (((xx - 640) / 170.0) ** 2 + ((yy - 340) / 145.0) ** 2))
+    a_arr[..., 0] = np.clip(a_arr[..., 0] + blob * 10, 0, 255).astype(np.uint8)
+    a_arr[..., 1] = np.clip(a_arr[..., 1] + blob * 175, 0, 255).astype(np.uint8)
+    a_arr[..., 2] = np.clip(a_arr[..., 2] + blob * 180, 0, 255).astype(np.uint8)
+    # High-contrast clean outer rim border
+    a_img = Image.fromarray(a_arr)
+    ad = ImageDraw.Draw(a_img)
+    ad.rectangle([0, 0, 1279, 719], outline=(235, 242, 250), width=18)
+    ad.ellipse([540, 240, 740, 440], fill=(250, 250, 255))
+    pa = tmp_dir / "thumb_A_clean_hero.png"
+    a_img.save(pa)
+
+    # B: Cluttered 16:9 dark-mode edge bleed (high-frequency noise + #0F0F0F border)
+    b_arr = rng.integers(0, 255, size=(720, 1280, 3), dtype=np.uint8)
+    b_arr[:45, :, :] = 12
+    b_arr[-45:, :, :] = 12
+    b_arr[:, :60, :] = 12
+    b_arr[:, -60:, :] = 12
+    pb = tmp_dir / "thumb_B_cluttered_bleed.png"
+    Image.fromarray(b_arr).save(pb)
+
+    # C: Vertical 9:16 Reels / TikTok / Shorts cover
+    c_arr = np.full((1920, 1080, 3), (30, 64, 96), dtype=np.uint8)
+    c_img = Image.fromarray(c_arr)
+    cd = ImageDraw.Draw(c_img)
+    cd.rectangle([0, 0, 1079, 1919], outline=(215, 232, 248), width=24)
+    cd.rounded_rectangle([240, 580, 840, 1260], radius=48, fill=(245, 200, 70))
+    pc = tmp_dir / "thumb_C_vertical_reels.png"
+    c_img.save(pc)
+
+    # D: Small Web Article OG 1.91:1 (<1200px triggers Google Discover width warning)
+    d_arr = np.full((419, 800, 3), (242, 244, 248), dtype=np.uint8)
+    d_img = Image.fromarray(d_arr)
+    dd = ImageDraw.Draw(d_img)
+    dd.rectangle([0, 0, 799, 418], outline=(35, 45, 65), width=12)
+    dd.ellipse([300, 110, 500, 310], fill=(16, 185, 129))
+    pd = tmp_dir / "thumb_D_web_og_small.png"
+    d_img.save(pd)
+
+    # E: Square 1:1 Cover
+    e_arr = np.full((1080, 1080, 3), (62, 44, 88), dtype=np.uint8)
+    e_img = Image.fromarray(e_arr)
+    ed = ImageDraw.Draw(e_img)
+    ed.rectangle([0, 0, 1079, 1079], outline=(228, 224, 245), width=18)
+    ed.ellipse([290, 290, 790, 790], fill=(56, 189, 248))
+    pe = tmp_dir / "thumb_E_square.png"
+    e_img.save(pe)
+
+    # Competitors: warm uniform red/orange niche monoculture
+    comp_dir = tmp_dir / "competitors"
+    comp_dir.mkdir(exist_ok=True)
+    comp_paths = []
+    for idx, rgb_col in enumerate(((220, 62, 32), (240, 118, 28))):
+        carr = np.full((720, 1280, 3), rgb_col, dtype=np.uint8)
+        cp = comp_dir / f"rival_{idx + 1}.png"
+        Image.fromarray(carr).save(cp)
+        comp_paths.append(cp)
+
+    return [pa, pb, pc, pd, pe], comp_paths
+
+
+def test_11_universal_thumbnail_engine_and_dom() -> None:
+    print("[11/11] Testing Universal Cover/Thumbnail physics, Left-biased BT MLE, DeepSeek multi-image mock & M3X DOM...")
+    assert len(THUMBNAIL_SURFACES_2026) == 7
+    for sk in THUMBNAIL_SURFACES_2026:
+        hm, cm, crop_m, crop_norm = resolve_surface_masks(360, 640, sk)
+        assert hm.shape == (360, 640) and cm.shape == (360, 640) and crop_m.shape == (360, 640)
+        assert 0.0 <= crop_norm[0] < crop_norm[2] <= 1.0 and 0.0 <= crop_norm[1] < crop_norm[3] <= 1.0
+        assert not (hm & cm).any(), f"Hard and caution masks overlap on {sk}"
+
+    # Google Discover <1200px check & aspect classification
+    og_small = evaluate_surface_compliance(800, 419, "WEB_ARTICLE_OG_DISCOVER")
+    assert not og_small["resolution_ok"] and any("Google Discover" in w for w in og_small["compliance_warnings"])
+    assert classify_aspect_ratio(1280, 720)["aspect_label"] == "16:9"
+    assert classify_aspect_ratio(1080, 1920)["aspect_label"] == "9:16"
+    assert classify_aspect_ratio(1200, 630)["aspect_label"] == "1.91:1"
+    assert classify_aspect_ratio(1080, 1080)["aspect_label"] == "1:1"
+
+    # Hinglish / English title redundancy math
+    red_pct, red_flag = compute_title_redundancy(["AI", "video", "growth"], "How AI Video Growth Actually Works")
+    assert red_pct == 100.0 and red_flag is True
+    hi_pct, hi_flag = compute_title_redundancy(["ये", "गलती", "रोको"], "How AI Video Growth Works")
+    assert hi_pct == 0.0 and hi_flag is False
+
+    # Position-bias Bradley-Terry MLE test with deliberate +1.8 Left bias
+    sched = build_thumbnail_duel_schedule(5)
+    assert len(sched) == 20, f"Expected 20 swap-tested duels for 5 covers, got {len(sched)}"
+    true_scores = [2.2, 1.0, 0.2, -0.6, -1.8]
+    biased_duels = []
+    for li, ri in sched:
+        # Strong Left bias + true score ordering
+        margin = (true_scores[li] - true_scores[ri]) + 1.8
+        biased_duels.append(
+            {
+                "left_idx": li,
+                "right_idx": ri,
+                "winner": "A" if margin >= 0 else "B",
+                "confidence_1_to_5": 4,
+                "winning_element": "Crisper focal anchor",
+                "loser_surgical_fix": "Simplify background clutter",
+            }
+        )
+    bt_res = fit_position_debiased_bt(5, biased_duels)
+    assert bt_res["bt_strengths"][0] == max(bt_res["bt_strengths"]), f"BT failed to recover #1 cover: {bt_res}"
+    assert bt_res["position_bias_gamma"] > 0.5, f"Expected positive Left bias gamma > 0.5, got {bt_res['position_bias_gamma']}"
+    assert 0.0 <= bt_res["swap_consistency_pct"] <= 100.0
+
+    # Mock OpenAICompatibleBackend.judge_multimodal_json_batch (DeepSeek V4.1 multi-image + whitespace retry)
+    captured_calls: List[Dict[str, Any]] = []
+
+    class _FakeMMResp:
+        def __init__(self, text: str) -> None:
+            self.choices = [type("C", (), {"message": type("M", (), {"content": text})()})()]
+
+    class _FakeMMClient:
+        def __init__(self) -> None:
+            self.chat = type("Chat", (), {"completions": self})()
+            self.n = 0
+
+        def create(self, **kwargs: Any) -> Any:
+            captured_calls.append(kwargs)
+            self.n += 1
+            if self.n == 1:
+                return _FakeMMResp("   ")  # simulate DeepSeek JSON-mode whitespace fallback
+            return _FakeMMResp('{"winner":"A","confidence_1_to_5":4,"clickbait_risk_a_0_100":18,"clickbait_risk_b_0_100":62,"winning_element":"Cleaner focal hero","loser_surgical_fix":"Darken edges and cut text"}')
+
+    mm_backend = OpenAICompatibleBackend("https://api.deepseek.com", "sk-test", model="deepseek-flash", client=_FakeMMClient())
+    mm_out = mm_backend.judge_multimodal_json_batch(
+        [("Sys prompt", "Compare A vs B", ["data:image/jpeg;base64,AAA", "data:image/jpeg;base64,BBB"])]
+    )
+    assert len(captured_calls) == 2, f"Expected 1 whitespace retry (2 calls), got {len(captured_calls)}"
+    assert captured_calls[0]["model"] == "deepseek-flash"
+    assert captured_calls[0]["extra_body"] == {"thinking": {"type": "disabled"}}
+    u_blocks = captured_calls[0]["messages"][1]["content"]
+    assert len(u_blocks) == 3 and u_blocks[0]["type"] == "image_url" and u_blocks[1]["type"] == "image_url" and u_blocks[2]["type"] == "text"
+    assert mm_out[0]["winner"] == "A"
+
+    # End-to-end synthetic multi-aspect tournament + demo_thumbnails.html
+    class _StubThumbJudge:
+        model = "deepseek-flash"
+
+        def judge_multimodal_json_batch(self, items: Any, **kwargs: Any) -> List[Dict[str, Any]]:
+            outs = []
+            for _sys, usr, _urls in items:
+                # Favor clean hero A slightly with realistic Left bias
+                outs.append(
+                    {
+                        "winner": "A",
+                        "confidence_1_to_5": 4,
+                        "clickbait_risk_a_0_100": 15,
+                        "clickbait_risk_b_0_100": 42,
+                        "winning_element": "Stronger 200ms luminance separation & cleaner focal hierarchy",
+                        "loser_surgical_fix": "Add bright rim light and reduce background noise clutter",
+                    }
+                )
+            return outs
+
+    with tempfile.TemporaryDirectory() as td:
+        tmp_dir = Path(td)
+        img_paths, comp_paths = _make_synthetic_thumbnail_files(tmp_dir)
+        from engine.thumbnails import load_image_rgb
+
+        rgb_a = load_image_rgb(img_paths[0])
+        rgb_b = load_image_rgb(img_paths[1])
+        cl_a = compute_visual_clutter_metrics(rgb_a)
+        cl_b = compute_visual_clutter_metrics(rgb_b)
+        assert cl_b["visual_clutter_score"] > cl_a["visual_clutter_score"], (
+            f"Expected noisy B clutter > clean A: {cl_b} vs {cl_a}"
+        )
+        edge_b = compute_dual_mode_edge_contrast(rgb_to_lab(rgb_b))
+        assert edge_b["dark_mode_bleed"] is True, f"Expected dark-mode bleed on B, got {edge_b}"
+
+        report = run_thumbnail_ab_duel(
+            img_paths,
+            surface="AUTO_UNIVERSAL",
+            niche="tech & AI creators",
+            headline_or_title="Why 90% of Covers Fail in 200ms",
+            content_premise="Empirical eye-tracking breakdown across social & web feeds",
+            llm=_StubThumbJudge(),
+            competitor_paths=comp_paths,
+            device="cpu",
+            vision_model="deepseek-flash",
+        )
+        assert len(report["thumbnails"]) == 5
+        assert report["vlm_used"] is True and report["competitor_count"] == 2
+        assert report["tournament"]["duel_count"] == 20
+        assert all(t.get("feed_saliency_share_pct") is not None for t in report["thumbnails"])
+
+        # Confirm clean hero A beats noisy dark-bleed B
+        by_name = {t["filename"]: t for t in report["thumbnails"]}
+        assert by_name["thumb_A_clean_hero.png"]["physics_score"] > by_name["thumb_B_cluttered_bleed.png"]["physics_score"]
+        assert by_name["thumb_B_cluttered_bleed.png"]["dark_mode_bleed"] is True
+
+        # Save demo_thumbnails.html
+        demo_thumb_path = ROOT / "demo_thumbnails.html"
+        build_thumbnails_html(report, demo_thumb_path)
+        t_text = demo_thumb_path.read_text(encoding="utf-8")
+        assert "__PAYLOAD_JSON__" not in t_text
+
+        # Strict RFC-8259 JSON parse + RFC 1950 zlib grid parity
+        m_json = re.search(r'<script id="thumb-payload" type="application/json">(.*?)</script>', t_text, re.S)
+        assert m_json
+        def _reject_const(x: str) -> Any:
+            raise AssertionError(f"Non-standard JSON token leaked in thumbnails HTML: {x}")
+        parsed = json.loads(m_json.group(1), parse_constant=_reject_const)
+        for t in parsed["thumbnails"]:
+            sp = t["saliency_pack"]
+            raw_z = base64.b64decode(sp["saliency_grid_b64"])
+            assert (raw_z[0] & 0x0F) == 8 and ((raw_z[0] << 8) + raw_z[1]) % 31 == 0
+            assert len(zlib.decompress(raw_z)) == sp["saliency_w"] * sp["saliency_h"]
+
+        # ES6 lexer + static DOM ID check
+        t_scripts = re.findall(r"<script>(.*?)</script>", t_text, re.S)
+        assert t_scripts
+        t_js = t_scripts[-1]
+        _lex_es6_balance(t_js)
+        html_ids = set(re.findall(r'\bid="([^"]+)"', t_text))
+        js_ids = set(re.findall(r"getElementById\('([^']+)'\)", t_js))
+        missing = sorted(i for i in js_ids if i not in html_ids)
+        assert not missing, f"Thumbnails JS references missing DOM IDs: {missing}"
+
+        # XSS / NaN canary
+        canary_rep = json.loads(json.dumps(report))
+        canary_rep["headline_or_title"] = "</script><script>alert(1)</script>"
+        canary_rep["thumbnails"][0]["filename"] = '<img src=x onerror=alert(1)>.png'
+        canary_rep["thumbnails"][0]["focal_clarity"] = float("nan")
+        canary_path = tmp_dir / "canary_thumbs.html"
+        build_thumbnails_html(canary_rep, canary_path)
+        ctext = canary_path.read_text(encoding="utf-8")
+        assert "</script><script>alert(1)</script>" not in ctext
+        assert "<img src=x onerror=alert(1)>" not in ctext
+        cm = re.search(r'<script id="thumb-payload" type="application/json">(.*?)</script>', ctext, re.S)
+        assert cm
+        cp = json.loads(cm.group(1), parse_constant=_reject_const)
+        assert cp["thumbnails"][0]["focal_clarity"] is None
+
+        # Real Edge Chromium V8 headless DOM verification for demo_thumbnails.html
+        edge_candidates = [
+            Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+            Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+        ]
+        edge = next((p for p in edge_candidates if p.exists()), None)
+        if edge is not None:
+            with tempfile.TemporaryDirectory() as prof_dir:
+                proc = subprocess.run(
+                    [
+                        str(edge),
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        f"--user-data-dir={prof_dir}",
+                        "--virtual-time-budget=3000",
+                        "--dump-dom",
+                        demo_thumb_path.resolve().as_uri(),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=30,
+                )
+            assert proc.returncode == 0, f"Edge headless exited {proc.returncode}: {proc.stderr[:400]}"
+            tdom = proc.stdout
+            for el_id in ("thumb-winner", "thumbs-tbody", "feed-grid", "duel-matrix"):
+                m = re.search(rf'id="{el_id}"[^>]*>(.*?)</', tdom, re.S)
+                assert m and len(m.group(1).strip()) > 0, f"Live V8 DOM left #{el_id} empty in demo_thumbnails.html!"
+            assert 'id="appearance-sheet"' in tdom and "thumb_A_clean_hero.png" in tdom
+
+    print(
+        f"  ✓ 7 surfaces + Discover <1200px + Left-biased BT (γ={bt_res['position_bias_gamma']:+.2f}) "
+        f"+ DeepSeek MM retry + demo_thumbnails.html ({demo_thumb_path.stat().st_size / 1024:.1f} KB) + Edge V8 DOM OK!"
+    )
+
+
 if __name__ == "__main__":
     test_01_syntax_and_imports()
     test_02_notebook_structure_and_cells()
@@ -1099,4 +1403,5 @@ if __name__ == "__main__":
     war_html, concepts_html = test_08_demo_html_generation(cal)
     test_09_es6_lexer_dom_and_xss_nan_canary(war_html, cal)
     test_10_headless_edge_v8_dom(war_html, concepts_html)
-    print("\n🎉 ALL 10 PERFECTION VERIFICATION SUITES PASSED.")
+    test_11_universal_thumbnail_engine_and_dom()
+    print("\n🎉 ALL 11 PERFECTION VERIFICATION SUITES PASSED.")

@@ -1,4 +1,4 @@
-"""Colab Pro bootstrap + 4-mode Viral Outlier Engine runner (v2.2 + DeepSeek V4.1 API).
+"""Colab Pro bootstrap + 5-mode Viral Outlier Engine runner (v2.2 + DeepSeek V4.1 API).
 
 This module lives in GitHub so the Colab notebook itself stays a tiny 1-cell launcher
 that never hangs the browser UI.
@@ -38,6 +38,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "EMBED_THRESHOLD_MB": 28.0,
     "CONCEPTS_CSV": "ideas.csv",
     "GREENLIGHT_FRACTION": 0.15,
+    "THUMBNAIL_SURFACE": "AUTO_UNIVERSAL",
+    "VIDEO_TITLE": "",
+    "VIDEO_PREMISE": "",
     "OUTCOME_CREATOR_ID": "SELF_USER",
     "OUTCOME_WINNER_FILE": "hook_B.mp4",
     "OUTCOME_FLOP_FILE": "hook_A.mp4",
@@ -104,10 +107,15 @@ def bootstrap_colab_env(cfg: Dict[str, Any]) -> Dict[str, Any]:
             "MODE=PRE_SHOOT_CONCEPT_KILLER with LLM_BACKEND=LOCAL_QWEN3_COLAB requires a GPU runtime "
             "(L4 recommended / T4 works), OR switch LLM_BACKEND='DEEPSEEK_OFFICIAL_API' / 'OPENAI_COMPAT_API' to run on cheap CPU."
         )
+    if mode == "THUMBNAIL_AB_DUEL" and llm_backend == "LOCAL_QWEN3_COLAB" and not has_cuda:
+        raise RuntimeError(
+            "MODE=THUMBNAIL_AB_DUEL with LLM_BACKEND=LOCAL_QWEN3_COLAB requires a GPU runtime, "
+            "OR switch LLM_BACKEND='DEEPSEEK_OFFICIAL_API' / 'OPENAI_COMPAT_API' to run on cheap CPU."
+        )
     if (mode == "LOG_REAL_OUTCOME" and has_cuda) or (
-        mode == "PRE_SHOOT_CONCEPT_KILLER" and has_cuda and api_mode
+        mode in ("PRE_SHOOT_CONCEPT_KILLER", "THUMBNAIL_AB_DUEL") and has_cuda and api_mode
     ):
-        print(f"[CU TIP] MODE={mode} does not need a GPU right now — next time pick CPU runtime (~0.07 CU/hr).")
+        print(f"[CU TIP] MODE={mode} runs on CPU (~0.07 CU/hr) with API mode — use GPU only if you want UNISAL/SigLIP 2.")
 
     # Ensure uv is installed (not preinstalled on default Colab images)
     if shutil.which("uv") is None:
@@ -149,7 +157,8 @@ def bootstrap_colab_env(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "soundfile",
     ]
 
-    install_list = common_pkgs + (gpu_pkgs if (has_cuda or mode in GPU_REQUIRED_MODES) else [])
+    cpu_thumb_pkgs = ["pillow", "rapidocr", "onnxruntime"] if (mode == "THUMBNAIL_AB_DUEL" and not has_cuda) else []
+    install_list = common_pkgs + (gpu_pkgs if (has_cuda or mode in GPU_REQUIRED_MODES) else cpu_thumb_pkgs)
     print(f"Installing {len(install_list)} commercial-safe packages via uv...")
     subprocess.run(
         ["uv", "pip", "install", "--system", "--no-cache", "-q", "-c", str(constraints_path), *install_list],
@@ -239,7 +248,8 @@ def run_from_colab(config: Optional[Dict[str, Any]] = None, skip_bootstrap: bool
         generate_timestamped_fixes,
     )
     from .signals import extract_video_signals
-    from .war_room_html import build_concepts_html, build_war_room_html
+    from .thumbnails import IMAGE_EXTENSIONS, run_thumbnail_ab_duel
+    from .war_room_html import build_concepts_html, build_thumbnails_html, build_war_room_html
 
     mode = str(cfg["MODE"])
     niche = str(cfg["NICHE"])
@@ -256,6 +266,9 @@ def run_from_colab(config: Optional[Dict[str, Any]] = None, skip_bootstrap: bool
     embed_threshold_mb = float(cfg["EMBED_THRESHOLD_MB"])
     concepts_csv = str(cfg["CONCEPTS_CSV"])
     greenlight_frac = float(cfg["GREENLIGHT_FRACTION"])
+    thumb_surface = str(cfg["THUMBNAIL_SURFACE"])
+    video_title = str(cfg["VIDEO_TITLE"])
+    video_premise = str(cfg["VIDEO_PREMISE"])
     outcome_creator_id = str(cfg["OUTCOME_CREATOR_ID"])
     outcome_winner_file = str(cfg["OUTCOME_WINNER_FILE"])
     outcome_flop_file = str(cfg["OUTCOME_FLOP_FILE"])
@@ -806,6 +819,71 @@ def run_from_colab(config: Optional[Dict[str, Any]] = None, skip_bootstrap: bool
             local_html = work_dir / f"{run_ts}_concepts.html"
             build_concepts_html(scored, niche, local_html)
             drive_html = dirs["reports"] / f"{run_ts}_concepts.html"
+            atomic_copy_to_drive(local_html, drive_html)
+            local_html.unlink(missing_ok=True)
+            outputs.append(drive_html)
+            return outputs
+
+        if mode == "THUMBNAIL_AB_DUEL":
+            imgs = sorted(
+                p for p in dirs["thumbnails"].iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
+            )
+            if not imgs:
+                raise FileNotFoundError(
+                    f"Drop 2–12 cover/thumbnail images ({', '.join(IMAGE_EXTENSIONS)}) into {dirs['thumbnails']} "
+                    f"before running THUMBNAIL_AB_DUEL (optional rivals go in {dirs['thumbnails_competitors']})."
+                )
+            comps = sorted(
+                p
+                for p in dirs["thumbnails_competitors"].iterdir()
+                if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS
+            )
+            llm = None
+            v_model = None
+            if is_api_backend(llm_backend):
+                llm = _build_api_llm()
+                v_model = "deepseek-flash" if llm_backend == "DEEPSEEK_OFFICIAL_API" else api_model
+                print(f"  [THUMBNAILS] Swap-tested multimodal duels via {llm_backend} ({v_model}) across {len(imgs)} covers...")
+            else:
+                print("  [THUMBNAILS] Running deterministic visual physics only (switch to DEEPSEEK_OFFICIAL_API for swap-tested VLM duels).")
+
+            device_str = "cuda" if profile.tier != "CPU" else "cpu"
+            report = run_thumbnail_ab_duel(
+                imgs,
+                surface=thumb_surface,
+                niche=niche,
+                headline_or_title=video_title,
+                content_premise=video_premise,
+                llm=llm,
+                competitor_paths=comps,
+                device=device_str,
+                vision_model=v_model,
+            )
+
+            csv_cols = [
+                "rank", "verdict", "filename", "width", "height", "aspect_label",
+                "final_score", "physics_score", "bt_win_prob_vs_avg", "raw_duel_win_rate",
+                "focal_clarity", "visual_clutter_score", "subband_entropy",
+                "mobile_squint_pct", "mobile_ocr_survival_pct", "ocr_word_count",
+                "title_redundancy_pct", "ui_hard_collision_pct", "ui_ocr_collision_pct",
+                "cross_crop_loss_pct", "dual_mode_survival_score", "dark_mode_bleed",
+                "light_mode_bleed", "clickbait_risk_mean", "feed_saliency_share_pct",
+                "feed_color_isolation", "siglip2_title_align", "ocr_text",
+            ]
+            local_csv = work_dir / f"thumbnails_{run_ts}.csv"
+            with open(local_csv, "w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=csv_cols, extrasaction="ignore")
+                w.writeheader()
+                for row in report["thumbnails"]:
+                    w.writerow({c: row.get(c, "") for c in csv_cols})
+            drive_csv = dirs["thumbnails"] / f"thumbnails_{run_ts}.csv"
+            atomic_copy_to_drive(local_csv, drive_csv)
+            local_csv.unlink(missing_ok=True)
+            outputs.append(drive_csv)
+
+            local_html = work_dir / f"{run_ts}_thumbnails.html"
+            build_thumbnails_html(report, local_html)
+            drive_html = dirs["reports"] / f"{run_ts}_thumbnails.html"
             atomic_copy_to_drive(local_html, drive_html)
             local_html.unlink(missing_ok=True)
             outputs.append(drive_html)

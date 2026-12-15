@@ -2150,3 +2150,858 @@ body {{ margin: 0; background: var(--md-sys-color-surface, #0B0F14); color: var(
 </body></html>"""
     out_path.write_text(page, encoding="utf-8")
     return out_path
+
+
+_THUMBNAILS_TEMPLATE = r"""<!DOCTYPE html>
+<html lang="en" data-m3-theme="dark" data-m3-scheme="ocean" data-m3-motion="expressive">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NeuroLab — Universal Visual Cover &amp; Thumbnail Lab</title>
+<link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
+<style>
+:root {
+  --bg: var(--md-sys-color-surface, #0B0F14);
+  --card: var(--md-sys-color-surface-container-low, #11161F);
+  --card-2: var(--md-sys-color-surface-container, #161D29);
+  --border: var(--md-sys-color-outline-variant, #263244);
+  --text: var(--md-sys-color-on-surface, #E2E8F0);
+  --muted: var(--md-sys-color-on-surface-variant, #94A3B8);
+  --dim: var(--md-sys-color-outline, #64748B);
+  --accent: var(--md-sys-color-primary, #06B6D4);
+  --emerald: #10B981;
+  --emerald-bg: rgba(16,185,129,0.14);
+  --crimson: #EF4444;
+  --crimson-bg: rgba(239,68,68,0.15);
+  --amber: #F59E0B;
+  --amber-bg: rgba(245,158,11,0.15);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  font-size: 13px; line-height: 1.45;
+}
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1520px; margin: 0 auto; padding: 14px 18px 48px; }
+.m3-icon { width: 20px; height: 20px; fill: currentColor; flex-shrink: 0; }
+.tl-actions { display: flex; align-items: center; gap: 8px; }
+.brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); display: inline-block; margin-right: 6px; }
+.pad { padding: 14px 16px; }
+.submeta { color: var(--muted); font-size: 11.5px; margin-top: 4px; }
+.card-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 10px; }
+
+/* Executive Winner Strip */
+.exec-strip { display: grid; grid-template-columns: 1.25fr 1fr 1.5fr; gap: 14px; margin-bottom: 12px; align-items: start; }
+.winner-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: var(--emerald-bg); border: 1px solid rgba(16,185,129,0.45); color: #059669; font-weight: 700; font-size: 12px; }
+[data-m3-theme="dark"] .winner-pill, [data-m3-theme="dark"] .v-TOP_CONTENDER { color: #6EE7B7; }
+[data-m3-theme="dark"] .v-FIX_BEFORE_PUBLISH, [data-m3-theme="dark"] .sev-MED { color: #FCD34D; }
+[data-m3-theme="dark"] .v-KILL_OR_REDESIGN, [data-m3-theme="dark"] .sev-HIGH { color: #FCA5A5; }
+.shortlist-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sl-chip { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; background: var(--card-2); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+.sl-chip:hover { border-color: var(--accent); }
+.meta-box { border-left: 1px solid var(--border); border-right: 1px solid var(--border); padding: 0 14px; }
+.meta-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.meta-tile { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 9px; }
+.meta-tile .k { font-size: 10px; color: var(--dim); text-transform: uppercase; }
+.meta-tile .v { font-size: 15px; font-weight: 800; color: var(--text); }
+.fix-mini { display: flex; gap: 7px; align-items: baseline; padding: 5px 8px; border-radius: 7px; background: var(--card-2); border: 1px solid var(--border); font-size: 11.5px; margin-bottom: 5px; }
+.sev-HIGH { color: #DC2626; font-weight: 800; font-size: 10px; white-space: nowrap; }
+.sev-MED { color: #B45309; font-weight: 800; font-size: 10px; white-space: nowrap; }
+.sev-LOW { color: var(--muted); font-weight: 700; font-size: 10px; white-space: nowrap; }
+
+/* Variant Selector Strip */
+.variant-strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 10px; }
+.v-card {
+  flex: 0 0 auto; width: 148px; background: var(--card); border: 1px solid var(--border);
+  border-radius: 10px; padding: 7px; cursor: pointer; transition: border-color .15s, transform .12s;
+  text-align: left; color: var(--text);
+}
+.v-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+.v-card.active { border: 2px solid var(--accent); }
+.v-thumb-box { width: 100%; height: 78px; display: flex; align-items: center; justify-content: center; background: #0B0F14; border-radius: 6px; overflow: hidden; margin-bottom: 5px; }
+.v-thumb-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.v-name { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v-sub { font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; margin-top: 2px; }
+
+/* Lab Split Layout */
+.lab-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+.stage-bg {
+  min-height: 290px; padding: 20px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  background: #0F0F0F; border: 1px solid var(--border); transition: background .2s ease; overflow: hidden;
+}
+.stage-bg.light-mode { background: #FFFFFF; border-color: #CBD5E1; }
+.stage-wrap { position: relative; display: inline-block; max-width: 100%; line-height: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 26px rgba(0,0,0,0.35); transition: width .2s ease; }
+.stage-wrap img { display: block; width: 100%; height: auto; max-height: 520px; }
+.stage-wrap.squint-on img { image-rendering: auto; filter: blur(0.45px); }
+.stage-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ctrl-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.ctrl-select { background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; font-size: 12px; }
+.kbd-bar { display: flex; flex-wrap: wrap; gap: 10px; font-size: 11px; color: var(--dim); margin: 8px 0 10px; }
+.kbd-bar kbd { background: var(--card-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-family: var(--mono); color: var(--text); }
+
+/* Physics Breakdown Bars */
+.p-row { display: grid; grid-template-columns: 155px 1fr 48px; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 12px; }
+.p-track { height: 9px; border-radius: 999px; background: var(--card-2); overflow: hidden; border: 1px solid var(--border); }
+.p-fill { height: 100%; border-radius: 999px; transition: width .25s ease; }
+.comp-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin: 12px 0; font-size: 12px; }
+.verdict-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-size: 10px; letter-spacing: 0.02em; white-space: nowrap; }
+.v-TOP_CONTENDER { background: var(--emerald-bg); color: #059669; border: 1px solid rgba(16,185,129,0.45); }
+.v-FIX_BEFORE_PUBLISH { background: var(--amber-bg); color: #B45309; border: 1px solid rgba(245,158,11,0.45); }
+.v-KILL_OR_REDESIGN { background: var(--crimson-bg); color: #DC2626; border: 1px solid rgba(239,68,68,0.45); }
+
+/* Feed Simulator */
+.feed-stage { border-radius: 14px; padding: 18px; background: #0F0F0F; color: #F1F5F9; border: 1px solid var(--border); margin-top: 12px; }
+.feed-stage.light-mode { background: #FFFFFF; color: #0F172A; border-color: #CBD5E1; }
+.feed-grid { display: grid; gap: 16px; }
+.feed-yt { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.feed-grid34 { grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 4px; }
+.feed-og { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+.feed-pin { column-count: 3; column-gap: 14px; display: block; }
+.feed-pin .feed-card { break-inside: avoid; margin-bottom: 14px; }
+.feed-mob { grid-template-columns: repeat(auto-fill, minmax(168px, 168px)); justify-content: start; gap: 12px; }
+.feed-card { border-radius: 10px; overflow: hidden; border: 1px solid rgba(148,163,184,0.18); background: rgba(128,128,128,0.06); }
+.feed-card.is-cand { outline: 2px solid var(--accent); outline-offset: 2px; }
+.feed-media { position: relative; width: 100%; overflow: hidden; background: #000; }
+.feed-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.feed-badge { position: absolute; right: 6px; bottom: 6px; background: rgba(0,0,0,0.82); color: #FFF; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; font-family: var(--mono); }
+.feed-tag { position: absolute; left: 6px; top: 6px; background: rgba(6,182,212,0.92); color: #041016; font-size: 9.5px; font-weight: 800; padding: 1px 6px; border-radius: 4px; }
+.feed-tag.comp { background: rgba(100,116,139,0.88); color: #FFF; }
+.feed-meta { padding: 8px 10px; font-size: 12px; }
+.feed-title { font-weight: 700; line-height: 1.25; margin-bottom: 3px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.feed-sub { font-size: 11px; opacity: 0.7; }
+
+/* Swap-Consistency Matrix */
+.mx-table { border-collapse: collapse; width: 100%; font-size: 11.5px; }
+.mx-table th, .mx-table td { border: 1px solid var(--border); padding: 7px 8px; text-align: center; }
+.mx-cell { cursor: pointer; font-weight: 700; }
+.mx-win { background: var(--emerald-bg); color: #059669; }
+.mx-split { background: var(--amber-bg); color: #B45309; }
+.mx-loss { background: var(--crimson-bg); color: #DC2626; }
+[data-m3-theme="dark"] .mx-win { color: #6EE7B7; }
+[data-m3-theme="dark"] .mx-split { color: #FCD34D; }
+[data-m3-theme="dark"] .mx-loss { color: #FCA5A5; }
+.mx-self { background: var(--card-2); color: var(--dim); }
+#duel-detail { margin-top: 10px; background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 12px; }
+
+@media (max-width: 1060px) {
+  .exec-strip, .lab-grid { grid-template-columns: 1fr; }
+  .meta-box { border: none; padding: 0; }
+  .feed-pin { column-count: 2; }
+}
+</style>
+</head>
+<body>
+<header class="m3-app-bar m3-app-bar--sticky">
+  <div class="m3-app-bar__row">
+    <h1 class="m3-app-bar__title" style="display:flex;align-items:center;font-size:15px;font-weight:700;letter-spacing:0.02em;gap:8px;">
+      <span class="brand-dot"></span>NeuroLab · Universal Visual Cover &amp; Thumbnail Lab
+      <span class="m3-badge m3-badge--large m3-badge--secondary" id="header-surface-badge">AUTO</span>
+    </h1>
+    <div class="m3-app-bar__trailing tl-actions">
+      <button type="button" class="m3-button m3-button--tonal m3-button--xs" id="btn-export-md">
+        <span class="m3-button__label">⬇ Export Fix Cut-List (.md)</span>
+      </button>
+      <button type="button" class="m3-icon-button m3-icon-button--tonal" data-m3-sheet-open="#appearance-sheet" aria-label="Appearance settings">
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <article class="m3-card m3-card--elevated pad exec-strip">
+    <div id="thumb-winner"></div>
+    <div class="meta-box" id="thumb-tournament-meta"></div>
+    <div>
+      <div class="card-title" style="margin-bottom:6px;"><span>Top Surgical Fixes (Active Cover)</span><span class="mono" id="active-cover-score"></span></div>
+      <div id="thumb-top-fixes"></div>
+    </div>
+  </article>
+
+  <div class="m3-tabs" id="thumb-tabs">
+    <div class="m3-tabs__tablist" role="tablist" aria-label="Thumbnail Lab views">
+      <button type="button" id="tab-lab" class="m3-tabs__tab m3-state-layer is-active active" role="tab" aria-selected="true" aria-controls="panel-lab" data-tab="lab" tabindex="0"><span class="m3-tabs__content">Visual Lab &amp; Inspector</span></button>
+      <button type="button" id="tab-feed" class="m3-tabs__tab m3-state-layer" role="tab" aria-selected="false" aria-controls="panel-feed" data-tab="feed" tabindex="-1"><span class="m3-tabs__content">Multi-Platform Feed Simulator</span></button>
+      <button type="button" id="tab-matrix" class="m3-tabs__tab m3-state-layer" role="tab" aria-selected="false" aria-controls="panel-matrix" data-tab="matrix" tabindex="-1"><span class="m3-tabs__content">Leaderboard &amp; Swap-Duel Matrix</span></button>
+      <span class="m3-tabs__indicator" aria-hidden="true"></span>
+    </div>
+
+    <div class="kbd-bar">
+      <span><kbd>H</kbd> Heatmap</span>
+      <span><kbd>U</kbd> UI &amp; Crop HUD</span>
+      <span><kbd>O</kbd> OCR Boxes</span>
+      <span><kbd>M</kbd> Mobile Squint</span>
+      <span><kbd>←</kbd>/<kbd>→</kbd> Next/Prev Cover</span>
+      <span><kbd>1</kbd>–<kbd>3</kbd> Tabs</span>
+    </div>
+
+    <div class="m3-tabs__panels">
+      <!-- PANEL 1: VISUAL LAB -->
+      <section id="panel-lab" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-lab">
+        <div class="variant-strip" id="variant-strip"></div>
+        <div class="lab-grid">
+          <article class="m3-card m3-card--elevated pad">
+            <div class="card-title">
+              <span id="stage-label">Cover</span>
+              <span class="mono" id="stage-dims"></span>
+            </div>
+            <div class="stage-bg" id="stage-bg">
+              <div class="stage-wrap" id="stage-wrap">
+                <img id="stage-img" alt="Selected visual cover">
+                <canvas id="stage-heat"></canvas>
+                <canvas id="stage-hud"></canvas>
+              </div>
+            </div>
+            <div class="ctrl-bar">
+              <select id="hud-surface" class="ctrl-select" aria-label="Surface HUD preset"></select>
+              <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" id="chip-squint" aria-pressed="false"><span class="m3-chip__label">Mobile Squint</span></button>
+              <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" id="chip-bg-dark" aria-pressed="true"><span class="m3-chip__label">Dark #0F0F0F</span></button>
+              <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" id="chip-bg-light" aria-pressed="false"><span class="m3-chip__label">Light #FFFFFF</span></button>
+              <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" id="chip-hud" aria-pressed="true"><span class="m3-chip__label">UI &amp; Crop HUD</span></button>
+              <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" id="chip-ocr" aria-pressed="true"><span class="m3-chip__label">OCR Boxes</span></button>
+            </div>
+            <div style="margin-top:12px;">
+              <div class="m3-slider" id="heat-slider-wrap" data-m3-slider data-unit="%">
+                <div class="m3-slider__header">
+                  <label class="m3-slider__label" for="heat-opacity" style="font-size:11.5px;color:var(--muted)">Eye-Tracking Heatmap Opacity</label>
+                  <span class="m3-slider__output mono" id="heat-pct" style="font-size:11.5px">55%</span>
+                </div>
+                <div class="m3-slider__control">
+                  <input class="m3-slider__native" id="heat-opacity" type="range" min="0" max="100" value="55">
+                  <div class="m3-slider__track-wrap" aria-hidden="true">
+                    <div class="m3-slider__track m3-slider__active"></div>
+                    <div class="m3-slider__track m3-slider__inactive--end"></div>
+                    <div class="m3-slider__thumb"><span class="m3-slider__handle"></span><span class="m3-slider__value-label">55%</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="m3-card m3-card--elevated pad">
+            <div class="card-title"><span>Pre-Attentive Visual Physics</span><span class="mono" id="physics-total"></span></div>
+            <div id="physics-bars"></div>
+            <div class="comp-box" id="complementarity-box"></div>
+            <div class="card-title" style="margin-top:10px;"><span>Design Fixes &amp; Winning Elements</span></div>
+            <div id="fixes-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- PANEL 2: MULTI-PLATFORM FEED SIMULATOR -->
+      <section id="panel-feed" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-feed" hidden>
+        <div class="ctrl-bar" style="margin-top:0;justify-content:space-between;">
+          <div class="m3-chip-group" role="group" aria-label="Feed layout" id="feed-layout-chips">
+            <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-layout="yt" aria-pressed="true"><span class="m3-chip__label">YouTube / Video Feed</span></button>
+            <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-layout="grid34" aria-pressed="false"><span class="m3-chip__label">IG / TikTok 3:4 Grid</span></button>
+            <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-layout="og" aria-pressed="false"><span class="m3-chip__label">Web Article / OG / Discover</span></button>
+            <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-layout="pin" aria-pressed="false"><span class="m3-chip__label">Pinterest 2-Col Masonry</span></button>
+            <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-layout="mob" aria-pressed="false"><span class="m3-chip__label">Mobile 168px Narrow</span></button>
+          </div>
+          <div class="m3-chip-group" role="group" aria-label="Feed theme">
+            <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" id="feed-dark" aria-pressed="true"><span class="m3-chip__label">Dark #0F0F0F</span></button>
+            <button type="button" class="m3-chip m3-chip--filter m3-state-layer" id="feed-light" aria-pressed="false"><span class="m3-chip__label">Light #FFFFFF</span></button>
+          </div>
+        </div>
+        <div class="feed-stage" id="feed-stage">
+          <div class="feed-grid feed-yt" id="feed-grid"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 3: LEADERBOARD & SWAP-DUEL MATRIX -->
+      <section id="panel-matrix" class="m3-tabs__panel" role="tabpanel" aria-labelledby="tab-matrix" hidden>
+        <article class="m3-card m3-card--elevated pad" style="margin-bottom:14px;">
+          <div class="card-title"><span>Ranked Cover Leaderboard (click any header to sort)</span></div>
+          <div class="m3-table-container m3-table-container--sticky" tabindex="0" role="region" aria-label="Cover leaderboard">
+            <table class="m3-table m3-table--sticky-header" data-m3-table id="thumbs-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number" aria-sort="ascending"><button type="button" class="m3-table__sort-btn">#</button></th>
+                  <th scope="col" data-m3-sort data-type="text"><button type="button" class="m3-table__sort-btn">Verdict</button></th>
+                  <th scope="col">Cover &amp; Aspect</th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Final</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">BT Win %</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Clarity</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Clutter</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Mob OCR %</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">UI Coll %</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Crop Loss %</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Clickbait</button></th>
+                  <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Pop-Out %</button></th>
+                </tr>
+              </thead>
+              <tbody id="thumbs-tbody"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="m3-card m3-card--elevated pad">
+          <div class="card-title"><span>Head-to-Head Swap-Consistency Matrix (click a cell for duel rationale)</span></div>
+          <div style="overflow-x:auto;" id="duel-matrix"></div>
+          <div id="duel-detail">Click any cell in the matrix above to inspect the position-debiased duel note and Canva/Photoshop fix.</div>
+        </article>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="appearance-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="m3-sheet__scrim" aria-hidden="true"></div>
+  <div class="m3-sheet__panel">
+    <div class="m3-sheet__header">
+      <h2 id="sheet-title" class="m3-sheet__title">Appearance</h2>
+      <button type="button" class="m3-sheet__close" aria-label="Close" data-m3-sheet-close>✕</button>
+    </div>
+    <div class="m3-sheet__body">
+      <section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>
+    </div>
+  </div>
+</div>
+
+<script id="thumb-payload" type="application/json">__PAYLOAD_JSON__</script>
+<script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>
+<script>
+(() => {
+  'use strict';
+  const DATA = JSON.parse(document.getElementById('thumb-payload').textContent || '{}');
+  const THUMBS = DATA.thumbnails || [];
+  const SURFACES = DATA.surfaces || {};
+  const COMPETITORS = DATA.competitors || [];
+  const TOURN = DATA.tournament || {};
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function num(v, d = 0) { const n = Number(v); return Number.isFinite(n) ? n : d; }
+
+  if (window.M3X) {
+    try { window.M3X.initTheme(); window.M3X.init(); } catch (_e) {}
+  }
+
+  let activeIdx = 0;
+  let activeTab = 'lab';
+  let hudSurface = DATA.surface_key || 'AUTO_UNIVERSAL';
+  let squintOn = false;
+  let bgMode = 'dark';
+  let showHud = true;
+  let showOcr = true;
+  let heatOpacity = 0.55;
+  let lastNonZeroHeat = 0.55;
+  let feedLayout = 'yt';
+  let feedDark = true;
+  const salCache = new Map();
+
+  // Turbo-Alpha 256-entry RGB LUT
+  const TURBO = (() => {
+    const stops = [
+      [0.0, [48, 18, 59]], [0.25, [40, 188, 235]], [0.5, [164, 252, 60]],
+      [0.75, [251, 126, 33]], [1.0, [122, 4, 3]],
+    ];
+    const lut = new Uint8ClampedArray(256 * 3);
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255;
+      let s0 = stops[0], s1 = stops[stops.length - 1];
+      for (let k = 0; k < stops.length - 1; k++) {
+        if (t >= stops[k][0] && t <= stops[k + 1][0]) { s0 = stops[k]; s1 = stops[k + 1]; break; }
+      }
+      const f = (t - s0[0]) / Math.max(1e-6, s1[0] - s0[0]);
+      lut[i * 3] = Math.round(s0[1][0] + (s1[1][0] - s0[1][0]) * f);
+      lut[i * 3 + 1] = Math.round(s0[1][1] + (s1[1][1] - s0[1][1]) * f);
+      lut[i * 3 + 2] = Math.round(s0[1][2] + (s1[1][2] - s0[1][2]) * f);
+    }
+    return lut;
+  })();
+
+  async function decodeSal(idx) {
+    if (salCache.has(idx)) return salCache.get(idx);
+    const t = THUMBS[idx];
+    const sp = t && t.saliency_pack;
+    if (!sp || !sp.saliency_grid_b64 || typeof DecompressionStream === 'undefined') return null;
+    try {
+      const bin = atob(sp.saliency_grid_b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const ds = new DecompressionStream('deflate');
+      const writer = ds.writable.getWriter();
+      writer.write(bytes); writer.close();
+      const buf = new Uint8Array(await new Response(ds.readable).arrayBuffer());
+      const out = { w: num(sp.saliency_w, 32), h: num(sp.saliency_h, 32), data: buf };
+      salCache.set(idx, out);
+      return out;
+    } catch (_e) { return null; }
+  }
+
+  function surfaceLabel(k) { return (SURFACES[k] && SURFACES[k].short_label) || k; }
+
+  // Header & Surface dropdown
+  document.getElementById('header-surface-badge').textContent = surfaceLabel(hudSurface);
+  const hudSel = document.getElementById('hud-surface');
+  hudSel.innerHTML = Object.keys(SURFACES).map(k =>
+    `<option value="${esc(k)}">${esc(SURFACES[k].label || k)}</option>`
+  ).join('');
+  hudSel.value = hudSurface;
+
+  function renderExecStrip() {
+    if (!THUMBS.length) {
+      document.getElementById('thumb-winner').innerHTML = '<div class="submeta">No covers loaded.</div>';
+      return;
+    }
+    const w = THUMBS[0];
+    const shortlist = THUMBS.slice(0, Math.min(3, THUMBS.length));
+    document.getElementById('thumb-winner').innerHTML =
+      `<div class="winner-pill">🏆 #1 WINNER · ${esc(w.filename)}</div>` +
+      `<div class="submeta">${esc(w.aspect_label)} (${num(w.width)}×${num(w.height)}) · Score <strong class="mono">${num(w.final_score).toFixed(1)}</strong>/100 · Surface: <strong>${esc(DATA.surface_label || DATA.surface_key)}</strong></div>` +
+      `<div class="shortlist-row">${shortlist.map((c, idx) =>
+        `<button type="button" class="sl-chip" data-pick="${idx}">#${idx + 1} ${esc(c.filename)} (${num(c.final_score).toFixed(1)})</button>`
+      ).join('')}</div>`;
+    document.querySelectorAll('#thumb-winner [data-pick]').forEach(b =>
+      b.addEventListener('click', e => selectCover(parseInt(e.currentTarget.dataset.pick, 10)))
+    );
+
+    const gamma = num(TOURN.position_bias_gamma, 0);
+    const swapPct = num(TOURN.swap_consistency_pct, 100);
+    const popTxt = num(DATA.competitor_count) > 0 ? `${num(DATA.competitor_count)} rivals` : 'Standalone';
+    document.getElementById('thumb-tournament-meta').innerHTML =
+      `<div class="meta-grid">` +
+      `<div class="meta-tile"><div class="k">Swap Consistency</div><div class="v mono">${DATA.vlm_used ? swapPct.toFixed(0) + '%' : 'N/A'}</div></div>` +
+      `<div class="meta-tile"><div class="k">VLM Pos Bias (γ)</div><div class="v mono">${DATA.vlm_used ? (gamma >= 0 ? '+' : '') + gamma.toFixed(2) : '—'}</div></div>` +
+      `<div class="meta-tile"><div class="k">Saliency Engine</div><div class="v" style="font-size:12px;">${esc(String(DATA.saliency_backend || 'fft_lab_cpu').replace(/_/g, ' '))}</div></div>` +
+      `<div class="meta-tile"><div class="k">Feed Pop-Out</div><div class="v" style="font-size:12px;">${esc(popTxt)}</div></div>` +
+      `</div><div class="submeta">${DATA.vlm_used ? esc(TOURN.position_bias_label || '') + ' · ' + num(TOURN.duel_count) + ' visual duels' : 'Physics-only mode (add DEEPSEEK_API_KEY for swap-tested VLM duels)'}</div>`;
+  }
+
+  function renderVariantStrip() {
+    const strip = document.getElementById('variant-strip');
+    strip.innerHTML = THUMBS.map((t, i) =>
+      `<button type="button" class="v-card${i === activeIdx ? ' active' : ''}" data-idx="${i}">` +
+      `<div class="v-thumb-box"><img src="${esc(t.preview_data_url || '')}" alt="${esc(t.filename)}"></div>` +
+      `<div class="v-name">#${num(t.rank)} ${esc(t.filename)}</div>` +
+      `<div class="v-sub"><span class="mono">${esc(t.aspect_label)}</span><span class="mono"><strong>${num(t.final_score).toFixed(1)}</strong></span></div>` +
+      `</button>`
+    ).join('');
+    strip.querySelectorAll('[data-idx]').forEach(el =>
+      el.addEventListener('click', e => selectCover(parseInt(e.currentTarget.dataset.idx, 10)))
+    );
+  }
+
+  function computeSecondaryCrop(w, h, sk) {
+    const spec = SURFACES[sk] || {};
+    if (Array.isArray(spec.secondary_crop_norm)) return spec.secondary_crop_norm;
+    const ratio = w / Math.max(1, h);
+    if (sk === 'WEB_ARTICLE_OG_DISCOVER') {
+      if (ratio > 1) { const hw = (h / Math.max(1, w)) * 0.5; return [Math.max(0, 0.5 - hw), 0, Math.min(1, 0.5 + hw), 1]; }
+      const hh = (w / Math.max(1, h)) * 0.5; return [0, Math.max(0, 0.5 - hh), 1, Math.min(1, 0.5 + hh)];
+    }
+    if (h > w * 1.05) {
+      const tr = 0.75;
+      if (ratio < tr) { const vh = (w / tr) / Math.max(1, h); const p = Math.max(0, (1 - vh) * 0.5); return [0, p, 1, 1 - p]; }
+      const vw = (h * tr) / Math.max(1, w); const p = Math.max(0, (1 - vw) * 0.5); return [p, 0, 1 - p, 1];
+    }
+    if (ratio > 1) { const vw = h / Math.max(1, w); const p = Math.max(0, (1 - vw) * 0.5); return [p, 0, 1 - p, 1]; }
+    return [0.05, 0.05, 0.95, 0.95];
+  }
+
+  async function drawOverlays() {
+    const t = THUMBS[activeIdx];
+    if (!t) return;
+    const img = document.getElementById('stage-img');
+    const heatC = document.getElementById('stage-heat');
+    const hudC = document.getElementById('stage-hud');
+    const rect = img.getBoundingClientRect();
+    const dw = Math.max(1, Math.round(rect.width || num(t.width, 320)));
+    const dh = Math.max(1, Math.round(rect.height || num(t.height, 180)));
+
+    heatC.width = dw; heatC.height = dh;
+    const hctx = heatC.getContext('2d');
+    hctx.clearRect(0, 0, dw, dh);
+    if (heatOpacity > 0.01) {
+      const sal = await decodeSal(activeIdx);
+      if (sal && sal.data.length >= sal.w * sal.h) {
+        const off = document.createElement('canvas');
+        off.width = sal.w; off.height = sal.h;
+        const octx = off.getContext('2d');
+        const idata = octx.createImageData(sal.w, sal.h);
+        for (let i = 0; i < sal.w * sal.h; i++) {
+          const v = sal.data[i];
+          idata.data[i * 4] = TURBO[v * 3];
+          idata.data[i * 4 + 1] = TURBO[v * 3 + 1];
+          idata.data[i * 4 + 2] = TURBO[v * 3 + 2];
+          idata.data[i * 4 + 3] = Math.round(Math.pow(v / 255, 0.85) * 235 * heatOpacity);
+        }
+        octx.putImageData(idata, 0, 0);
+        hctx.imageSmoothingEnabled = true;
+        hctx.drawImage(off, 0, 0, dw, dh);
+      }
+    }
+
+    hudC.width = dw; hudC.height = dh;
+    const ctx = hudC.getContext('2d');
+    ctx.clearRect(0, 0, dw, dh);
+    const spec = SURFACES[hudSurface] || {};
+
+    if (showHud) {
+      // Secondary crop frame
+      const crop = computeSecondaryCrop(num(t.width, 1), num(t.height, 1), hudSurface);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(16,185,129,0.92)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.strokeRect(crop[0] * dw, crop[1] * dh, (crop[2] - crop[0]) * dw, (crop[3] - crop[1]) * dh);
+      ctx.restore();
+
+      // Caution masks (amber)
+      (spec.caution_masks || []).forEach(m => {
+        const [x0, y0, x1, y1] = m.norm;
+        ctx.fillStyle = 'rgba(245,158,11,0.22)';
+        ctx.strokeStyle = 'rgba(245,158,11,0.85)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(x0 * dw, y0 * dh, (x1 - x0) * dw, (y1 - y0) * dh);
+        ctx.strokeRect(x0 * dw, y0 * dh, (x1 - x0) * dw, (y1 - y0) * dh);
+      });
+      // Hard masks (crimson)
+      (spec.hard_masks || []).forEach(m => {
+        const [x0, y0, x1, y1] = m.norm;
+        ctx.fillStyle = 'rgba(239,68,68,0.34)';
+        ctx.strokeStyle = 'rgba(239,68,68,0.95)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(x0 * dw, y0 * dh, (x1 - x0) * dw, (y1 - y0) * dh);
+        ctx.strokeRect(x0 * dw, y0 * dh, (x1 - x0) * dw, (y1 - y0) * dh);
+        if (dw > 220) {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 10px ui-monospace,monospace';
+          ctx.fillText(m.label || m.id, x0 * dw + 4, Math.min(dh - 4, y0 * dh + 12));
+        }
+      });
+    }
+
+    if (showOcr && Array.isArray(t.ocr_boxes_norm)) {
+      ctx.save();
+      ctx.strokeStyle = '#06B6D4';
+      ctx.fillStyle = 'rgba(6,182,212,0.14)';
+      ctx.lineWidth = 2;
+      t.ocr_boxes_norm.forEach(b => {
+        const [x0, y0, x1, y1] = b;
+        ctx.fillRect(x0 * dw, y0 * dh, (x1 - x0) * dw, (y1 - y0) * dh);
+        ctx.strokeRect(x0 * dw, y0 * dh, (x1 - x0) * dw, (y1 - y0) * dh);
+      });
+      ctx.restore();
+    }
+  }
+
+  function barColor(val) {
+    if (val >= 70) return '#10B981';
+    if (val >= 45) return '#F59E0B';
+    return '#EF4444';
+  }
+
+  function renderDiagnostics() {
+    const t = THUMBS[activeIdx];
+    if (!t) return;
+    document.getElementById('stage-label').textContent = `#${num(t.rank)} ${t.filename}`;
+    document.getElementById('stage-dims').textContent = `${num(t.width)}×${num(t.height)} · ${t.aspect_label} (${t.orientation})`;
+    document.getElementById('active-cover-score').textContent = `${num(t.final_score).toFixed(1)} / 100`;
+    document.getElementById('physics-total').textContent = `Physics ${num(t.physics_score).toFixed(1)}`;
+
+    const img = document.getElementById('stage-img');
+    const wrap = document.getElementById('stage-wrap');
+    const spec = SURFACES[hudSurface] || {};
+    wrap.classList.toggle('squint-on', squintOn);
+    wrap.style.width = squintOn ? `${num(spec.mobile_squint_w, 168)}px` : '100%';
+    document.getElementById('stage-bg').classList.toggle('light-mode', bgMode === 'light');
+    img.onload = () => drawOverlays();
+    img.src = t.preview_data_url || '';
+    if (img.complete) drawOverlays();
+
+    const clutterVal = Math.max(0, 100 - num(t.visual_clutter_score, 50));
+    const safetyVal = Math.max(0, 100 - (num(t.ui_hard_collision_pct) * 1.4 + num(t.ui_ocr_collision_pct) * 1.4 + num(t.cross_crop_loss_pct) * 0.6));
+    const metrics = [
+      ['200ms Focal Clarity', num(t.focal_clarity), `${num(t.focal_clarity).toFixed(0)}`],
+      ['Anti-Clutter (lower raw)', clutterVal, `${num(t.visual_clutter_score).toFixed(0)}r`],
+      ['Mobile Squint Structure', num(t.mobile_squint_pct), `${num(t.mobile_squint_pct).toFixed(0)}%`],
+      ['Mobile OCR Legibility', num(t.mobile_ocr_survival_pct, 100), t.ocr_available ? `${num(t.mobile_ocr_survival_pct).toFixed(0)}%` : 'N/A'],
+      ['Dual-Mode Edge Survival', num(t.dual_mode_survival_score), `${num(t.dual_mode_survival_score).toFixed(0)}`],
+      ['UI & Cross-Crop Safety', safetyVal, `${safetyVal.toFixed(0)}`],
+    ];
+    if (t.clickbait_risk_mean != null) {
+      const integ = Math.max(0, 100 - num(t.clickbait_risk_mean));
+      metrics.push(['Click-Promise Integrity', integ, `${integ.toFixed(0)}`]);
+    }
+    if (t.competitor_mode && t.feed_saliency_share_pct != null) {
+      const pop = Math.min(100, num(t.feed_saliency_share_pct) * 3.0);
+      metrics.push(['Feed Pop-Out vs Rivals', pop, `${num(t.feed_saliency_share_pct).toFixed(1)}%`]);
+    }
+    document.getElementById('physics-bars').innerHTML = metrics.map(([lbl, v, txt]) =>
+      `<div class="p-row"><span>${esc(lbl)}</span><div class="p-track"><div class="p-fill" style="width:${Math.max(2, Math.min(100, v))}%;background:${barColor(v)}"></div></div><span class="mono" style="text-align:right">${esc(txt)}</span></div>`
+    ).join('');
+
+    const warns = (t.compliance_warnings || []).map(w => `<div style="color:var(--amber);margin-top:4px;">⚠ ${esc(w)}</div>`).join('');
+    const titleLine = DATA.headline_or_title ? `<div><strong>Title / Headline:</strong> ${esc(DATA.headline_or_title)}</div>` : '';
+    const ocrLine = t.ocr_available
+      ? `<div><strong>OCR (${num(t.ocr_word_count)} words):</strong> ${esc(t.ocr_text || '(no text)')} · Title Redundancy: <strong class="mono">${num(t.title_redundancy_pct).toFixed(0)}%</strong></div>`
+      : `<div style="color:var(--dim)">RapidOCR not installed in this environment (install rapidocr on Colab for dual-scale mobile OCR).</div>`;
+    const faceLine = `<div><strong>Focal Peaks:</strong> ${num(t.focal_peak_count)} (ideal ≤3) · <strong>Faces:</strong> ${num(t.face_count)} (${num(t.face_area_pct).toFixed(1)}% area) · <strong>Scanpath:</strong> ${esc(t.scanpath_pattern || '')}</div>`;
+    const sigLine = t.siglip2_title_align != null ? `<div><strong>SigLIP 2 Title–Image Align:</strong> <span class="mono">${num(t.siglip2_title_align).toFixed(3)}</span></div>` : '';
+    document.getElementById('complementarity-box').innerHTML = titleLine + ocrLine + faceLine + sigLine + warns;
+
+    const fixes = t.surgical_fixes || [];
+    const fixesHtml = fixes.length
+      ? fixes.map(f => `<div class="fix-mini"><span class="sev-${esc(f.severity)}">${esc(f.severity)}</span><span>${esc(f.fix)}</span></div>`).join('')
+      : `<div class="submeta" style="color:var(--emerald)">No major physics issues detected!</div>`;
+    document.getElementById('thumb-top-fixes').innerHTML = fixes.slice(0, 3).length
+      ? fixes.slice(0, 3).map(f => `<div class="fix-mini"><span class="sev-${esc(f.severity)}">${esc(f.severity)}</span><span>${esc(f.fix)}</span></div>`).join('')
+      : `<div class="submeta" style="color:var(--emerald)">Clean pre-attentive profile — ready for live A/B split test!</div>`;
+    const wins = (t.vlm_winning_elements || []).map(w => `<div class="fix-mini" style="border-color:rgba(16,185,129,0.4)"><span style="color:var(--emerald);font-weight:800;font-size:10px">WIN</span><span>${esc(w)}</span></div>`).join('');
+    document.getElementById('fixes-list').innerHTML = wins + fixesHtml;
+  }
+
+  function renderFeedSimulator() {
+    const stage = document.getElementById('feed-stage');
+    const grid = document.getElementById('feed-grid');
+    stage.classList.toggle('light-mode', !feedDark);
+    grid.className = 'feed-grid feed-' + feedLayout;
+    const title = DATA.headline_or_title || 'Why 90% of Visual Covers Lose Scroll-Stop in 200ms';
+
+    const items = [];
+    const maxLen = Math.max(THUMBS.length, COMPETITORS.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (i < THUMBS.length) items.push({ kind: 'cand', data: THUMBS[i] });
+      if (i < COMPETITORS.length) items.push({ kind: 'comp', data: COMPETITORS[i] });
+    }
+    grid.innerHTML = items.map(it => {
+      if (it.kind === 'comp') {
+        const c = it.data;
+        const asp = feedLayout === 'grid34' ? 'aspect-ratio:3/4;' : feedLayout === 'og' ? 'aspect-ratio:1.91/1;' : feedLayout === 'pin' ? 'aspect-ratio:2/3;' : 'aspect-ratio:16/9;';
+        return `<div class="feed-card"><div class="feed-media" style="${asp}"><img src="${esc(c.data_url)}" alt="${esc(c.filename)}"><span class="feed-tag comp">RIVAL</span></div>` +
+          (feedLayout === 'grid34' ? '' : `<div class="feed-meta"><div class="feed-title">${esc(c.filename)}</div><div class="feed-sub">Competitor baseline</div></div>`) + `</div>`;
+      }
+      const t = it.data;
+      const asp = feedLayout === 'grid34' ? 'aspect-ratio:3/4;' : feedLayout === 'og' ? 'aspect-ratio:1.91/1;' : feedLayout === 'pin' ? `aspect-ratio:${Math.max(0.55, num(t.width, 2) / Math.max(1, num(t.height, 3))).toFixed(3)};` : (feedLayout === 'yt' || feedLayout === 'mob') ? `aspect-ratio:${num(t.width, 16) >= num(t.height, 9) ? '16/9' : Math.max(0.56, num(t.width, 9) / Math.max(1, num(t.height, 16))).toFixed(3)};` : '';
+      const badge = feedLayout === 'grid34' ? '' : `<span class="feed-badge">${feedLayout === 'og' ? 'ARTICLE' : '12:34'}</span>`;
+      return `<div class="feed-card is-cand"><div class="feed-media" style="${asp}"><img src="${esc(t.preview_data_url || '')}" alt="${esc(t.filename)}"><span class="feed-tag">#${num(t.rank)} · ${num(t.final_score).toFixed(0)}</span>${badge}</div>` +
+        (feedLayout === 'grid34' ? '' : `<div class="feed-meta"><div class="feed-title">${esc(title)}</div><div class="feed-sub">${esc(t.filename)} · ${esc(t.aspect_label)}</div></div>`) + `</div>`;
+    }).join('');
+  }
+
+  function renderMatrixTab() {
+    const tbody = document.getElementById('thumbs-tbody');
+    tbody.innerHTML = THUMBS.map(t => {
+      const v = String(t.verdict || 'FIX_BEFORE_PUBLISH');
+      const btV = t.bt_win_prob_vs_avg == null ? -1 : num(t.bt_win_prob_vs_avg);
+      const cbV = t.clickbait_risk_mean == null ? -1 : num(t.clickbait_risk_mean);
+      const popV = t.feed_saliency_share_pct == null ? -1 : num(t.feed_saliency_share_pct);
+      return `<tr>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${num(t.rank)}">${num(t.rank)}</td>` +
+        `<td data-value="${esc(v)}"><span class="verdict-pill v-${esc(v)}">${esc(v)}</span></td>` +
+        `<td><strong>${esc(t.filename)}</strong><br><span class="submeta mono">${esc(t.aspect_label)} · ${num(t.width)}×${num(t.height)}</span></td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${num(t.final_score).toFixed(1)}"><strong>${num(t.final_score).toFixed(1)}</strong></td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${btV.toFixed(1)}">${btV < 0 ? '—' : btV.toFixed(1) + '%'}</td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${num(t.focal_clarity).toFixed(1)}">${num(t.focal_clarity).toFixed(0)}</td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${num(t.visual_clutter_score).toFixed(1)}">${num(t.visual_clutter_score).toFixed(0)}</td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${num(t.mobile_ocr_survival_pct, 100).toFixed(1)}">${t.ocr_available ? num(t.mobile_ocr_survival_pct).toFixed(0) + '%' : '—'}</td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${num(t.ui_hard_collision_pct).toFixed(1)}">${num(t.ui_hard_collision_pct).toFixed(1)}%</td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${num(t.cross_crop_loss_pct).toFixed(1)}">${num(t.cross_crop_loss_pct).toFixed(1)}%</td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${cbV.toFixed(1)}">${cbV < 0 ? '—' : cbV.toFixed(0)}</td>` +
+        `<td class="m3-table__cell--numeric mono" data-value="${popV.toFixed(1)}">${popV < 0 ? '—' : popV.toFixed(1) + '%'}</td>` +
+        `</tr>`;
+    }).join('');
+
+    const mx = TOURN.pairwise_matrix || [];
+    const host = document.getElementById('duel-matrix');
+    if (!mx.length) {
+      host.innerHTML = '<div class="submeta">No head-to-head swap duels recorded.</div>';
+      return;
+    }
+    const head = `<tr><th>Row vs Col</th>${THUMBS.map(t => `<th>#${num(t.rank)} ${esc(t.filename.slice(0, 14))}</th>`).join('')}</tr>`;
+    const rows = mx.map((row, ri) =>
+      `<tr><th style="text-align:left">#${num(THUMBS[ri].rank)} ${esc(THUMBS[ri].filename.slice(0, 16))}</th>` +
+      row.map((cell, ci) =>
+        `<td class="mx-cell mx-${esc(cell.status)}" data-ri="${ri}" data-ci="${ci}">${esc(cell.score)}</td>`
+      ).join('') + `</tr>`
+    ).join('');
+    host.innerHTML = `<table class="mx-table"><thead>${head}</thead><tbody>${rows}</tbody></table>`;
+    host.querySelectorAll('.mx-cell').forEach(td => td.addEventListener('click', e => {
+      const ri = parseInt(e.currentTarget.dataset.ri, 10);
+      const ci = parseInt(e.currentTarget.dataset.ci, 10);
+      const c = mx[ri][ci];
+      if (ri === ci) { document.getElementById('duel-detail').textContent = 'Self comparison.'; return; }
+      document.getElementById('duel-detail').innerHTML =
+        `<strong>${esc(THUMBS[ri].filename)}</strong> vs <strong>${esc(THUMBS[ci].filename)}</strong> → <span class="mono">${esc(c.score)}</span><br>` +
+        `<span><strong>Winning edge:</strong> ${esc(c.note || 'No note recorded')}</span><br>` +
+        `<span><strong>Loser fix:</strong> ${esc(c.fix || 'No fix recorded')}</span>`;
+    }));
+  }
+
+  function selectCover(idx) {
+    if (!THUMBS.length) return;
+    activeIdx = (idx + THUMBS.length) % THUMBS.length;
+    renderVariantStrip();
+    renderDiagnostics();
+  }
+
+  function switchTab(tabKey) {
+    activeTab = tabKey;
+    const tabs = Array.from(document.querySelectorAll('#thumb-tabs [data-tab]'));
+    tabs.forEach(btn => {
+      const on = btn.dataset.tab === tabKey;
+      btn.classList.toggle('is-active', on);
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
+    ['lab', 'feed', 'matrix'].forEach(k => {
+      const panel = document.getElementById('panel-' + k);
+      if (panel) panel.hidden = (k !== tabKey);
+    });
+    if (tabKey === 'lab') drawOverlays();
+    if (tabKey === 'feed') renderFeedSimulator();
+  }
+
+  // M3X Tabs event + click fallback
+  const tabHost = document.getElementById('thumb-tabs');
+  tabHost.addEventListener('m3:tabs-change', e => {
+    const key = e.detail && e.detail.tab && e.detail.tab.dataset ? e.detail.tab.dataset.tab : null;
+    if (key) switchTab(key);
+  });
+  tabHost.querySelectorAll('[data-tab]').forEach(btn =>
+    btn.addEventListener('click', e => switchTab(e.currentTarget.dataset.tab))
+  );
+
+  // Controls
+  hudSel.addEventListener('change', e => {
+    hudSurface = e.target.value;
+    document.getElementById('header-surface-badge').textContent = surfaceLabel(hudSurface);
+    renderDiagnostics();
+  });
+  function syncChip(id, on) {
+    const el = document.getElementById(id);
+    el.classList.toggle('is-selected', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  document.getElementById('chip-squint').addEventListener('click', () => {
+    squintOn = !squintOn; syncChip('chip-squint', squintOn); renderDiagnostics();
+  });
+  document.getElementById('chip-bg-dark').addEventListener('click', () => {
+    bgMode = 'dark'; syncChip('chip-bg-dark', true); syncChip('chip-bg-light', false);
+    document.getElementById('stage-bg').classList.remove('light-mode');
+  });
+  document.getElementById('chip-bg-light').addEventListener('click', () => {
+    bgMode = 'light'; syncChip('chip-bg-dark', false); syncChip('chip-bg-light', true);
+    document.getElementById('stage-bg').classList.add('light-mode');
+  });
+  document.getElementById('chip-hud').addEventListener('click', () => {
+    showHud = !showHud; syncChip('chip-hud', showHud); drawOverlays();
+  });
+  document.getElementById('chip-ocr').addEventListener('click', () => {
+    showOcr = !showOcr; syncChip('chip-ocr', showOcr); drawOverlays();
+  });
+  const heatInput = document.getElementById('heat-opacity');
+  heatInput.addEventListener('input', e => {
+    const v = Math.max(0, Math.min(100, parseInt(e.target.value || '0', 10)));
+    heatOpacity = v / 100;
+    if (heatOpacity > 0.01) lastNonZeroHeat = heatOpacity;
+    document.getElementById('heat-pct').textContent = v + '%';
+    drawOverlays();
+  });
+
+  // Feed controls
+  document.querySelectorAll('#feed-layout-chips [data-layout]').forEach(btn =>
+    btn.addEventListener('click', e => {
+      feedLayout = e.currentTarget.dataset.layout;
+      document.querySelectorAll('#feed-layout-chips [data-layout]').forEach(b => {
+        const on = b === e.currentTarget;
+        b.classList.toggle('is-selected', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      renderFeedSimulator();
+    })
+  );
+  document.getElementById('feed-dark').addEventListener('click', () => {
+    feedDark = true; syncChip('feed-dark', true); syncChip('feed-light', false); renderFeedSimulator();
+  });
+  document.getElementById('feed-light').addEventListener('click', () => {
+    feedDark = false; syncChip('feed-dark', false); syncChip('feed-light', true); renderFeedSimulator();
+  });
+
+  // Export Markdown Fix Cut-List
+  document.getElementById('btn-export-md').addEventListener('click', () => {
+    const lines = [
+      `# NeuroLab Visual Cover & Thumbnail Cut-List`,
+      `- **Surface:** ${DATA.surface_label || DATA.surface_key}`,
+      `- **Niche:** ${DATA.niche || ''}`,
+      `- **Title / Headline:** ${DATA.headline_or_title || '(none)'}`,
+      `- **Swap Consistency:** ${DATA.vlm_used ? num(TOURN.swap_consistency_pct).toFixed(1) + '%' : 'N/A (physics only)'} · **VLM Position Bias γ:** ${num(TOURN.position_bias_gamma).toFixed(3)}`,
+      ``,
+    ];
+    THUMBS.forEach(t => {
+      lines.push(`## #${num(t.rank)} ${t.filename} — ${num(t.final_score).toFixed(1)}/100 (${t.verdict})`);
+      lines.push(`- Dimensions: ${num(t.width)}×${num(t.height)} (${t.aspect_label}) · Clarity: ${num(t.focal_clarity).toFixed(0)} · Clutter: ${num(t.visual_clutter_score).toFixed(0)} · UI Coll: ${num(t.ui_hard_collision_pct).toFixed(1)}% · Crop Loss: ${num(t.cross_crop_loss_pct).toFixed(1)}%`);
+      (t.surgical_fixes || []).forEach(f => lines.push(`- **[${f.severity}]** ${f.fix}`));
+      lines.push(``);
+    });
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'thumbnail_fix_cutlist.md';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    if (window.M3X && typeof window.M3X.toast === 'function') {
+      try { window.M3X.toast('Exported thumbnail_fix_cutlist.md', { tone: 'success' }); } catch (_e) {}
+    }
+  });
+
+  // Keyboard Shortcuts
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'h' || e.key === 'H') {
+      heatOpacity = heatOpacity > 0.01 ? 0 : (lastNonZeroHeat || 0.55);
+      const pct = Math.round(heatOpacity * 100);
+      heatInput.value = String(pct);
+      document.getElementById('heat-pct').textContent = pct + '%';
+      const sw = document.getElementById('heat-slider-wrap');
+      if (window.M3X && sw) { try { window.M3X.getInstance(sw, 'slider')?.setValue(pct); } catch (_e) {} }
+      drawOverlays();
+    } else if (e.key === 'u' || e.key === 'U') {
+      document.getElementById('chip-hud').click();
+    } else if (e.key === 'o' || e.key === 'O') {
+      document.getElementById('chip-ocr').click();
+    } else if (e.key === 'm' || e.key === 'M') {
+      document.getElementById('chip-squint').click();
+    } else if (e.key === 'ArrowRight') {
+      selectCover(activeIdx + 1);
+    } else if (e.key === 'ArrowLeft') {
+      selectCover(activeIdx - 1);
+    } else if (e.key === '1') switchTab('lab');
+    else if (e.key === '2') switchTab('feed');
+    else if (e.key === '3') switchTab('matrix');
+  });
+
+  window.addEventListener('resize', () => { if (activeTab === 'lab') drawOverlays(); });
+
+  // Init
+  renderExecStrip();
+  renderVariantStrip();
+  renderDiagnostics();
+  renderFeedSimulator();
+  renderMatrixTab();
+})();
+</script>
+</body>
+</html>
+"""
+
+
+def build_thumbnails_html(
+    report: Dict[str, Any],
+    output_path: str | Path,
+) -> Path:
+    """Builds a self-contained offline M3X Universal Visual Cover & Thumbnail Lab HTML report."""
+    out_path = Path(output_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    doc = _THUMBNAILS_TEMPLATE.replace("__PAYLOAD_JSON__", _safe_json_for_script(report))
+    out_path.write_text(doc, encoding="utf-8")
+    return out_path

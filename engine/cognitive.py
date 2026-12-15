@@ -553,6 +553,76 @@ class OpenAICompatibleBackend:
         with ThreadPoolExecutor(max_workers=min(4, max(1, self.max_workers))) as pool:
             return list(pool.map(lambda pair: self._caption_one_pair(pair, v_model), image_pairs))
 
+    def _call_multimodal_one(
+        self,
+        sys_p: str,
+        usr_p: str,
+        image_data_urls: Sequence[str],
+        v_model: str,
+        max_new_tokens: int,
+        temperature: float,
+    ) -> Dict[str, Any]:
+        """Single multi-image chat completion returning strict parsed JSON (DeepSeek V4.1 / OpenAI-compat)."""
+        if "json" not in (sys_p + " " + usr_p).lower():
+            usr_p = f"{usr_p}\nOutput strict JSON."
+        content_blocks: List[Dict[str, Any]] = [
+            {"type": "image_url", "image_url": {"url": str(url)}}
+            for url in image_data_urls
+            if url
+        ]
+        content_blocks.append({"type": "text", "text": usr_p})
+        thinking_extra = self._thinking_extra()
+        kwargs: Dict[str, Any] = {
+            "model": v_model,
+            "messages": [
+                {"role": "system", "content": sys_p},
+                {"role": "user", "content": content_blocks},
+            ],
+            "max_tokens": max_new_tokens,
+            "temperature": temperature,
+            "top_p": 0.8,
+            "response_format": {"type": "json_object"},
+        }
+        try:
+            try:
+                resp = self.client.chat.completions.create(**kwargs, extra_body=thinking_extra)
+            except Exception:
+                resp = self.client.chat.completions.create(**kwargs)
+            raw_content = (resp.choices[0].message.content or "").strip()
+            if not raw_content:
+                retry_kwargs = {k: v for k, v in kwargs.items() if k != "response_format"}
+                if self.is_deepseek:
+                    resp = self.client.chat.completions.create(**retry_kwargs, extra_body=thinking_extra)
+                else:
+                    resp = self.client.chat.completions.create(**retry_kwargs)
+                raw_content = (resp.choices[0].message.content or "").strip()
+            return safe_parse_json(raw_content or "{}")
+        except Exception as exc:
+            return {"_parse_error": True, "_error": str(exc)[:250]}
+
+    def judge_multimodal_json_batch(
+        self,
+        items: Sequence[Tuple[str, str, Sequence[str]]],
+        vision_model: Optional[str] = None,
+        max_new_tokens: int = 384,
+        temperature: float = 0.25,
+    ) -> List[Dict[str, Any]]:
+        """Batch-executes multi-image visual judging prompts (Image A -> Image B -> text prompt)."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        if not items:
+            return []
+        v_model = vision_model or ("deepseek-flash" if self.is_deepseek else self.model)
+        with ThreadPoolExecutor(max_workers=min(4, max(1, self.max_workers))) as pool:
+            return list(
+                pool.map(
+                    lambda it: self._call_multimodal_one(
+                        it[0], it[1], it[2], v_model, max_new_tokens, temperature
+                    ),
+                    items,
+                )
+            )
+
     def generate_json_batch(
         self,
         prompts: List[Tuple[str, str]],
