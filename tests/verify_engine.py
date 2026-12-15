@@ -808,6 +808,16 @@ def test_08_demo_html_generation(cal_report: Dict[str, Any]) -> Tuple[Path, Path
     out_html = ROOT / "demo_war_room.html"
     build_war_room_html([var_a, var_b], out_html, calibration_report=cal_report, target_platform="UNIVERSAL")
     assert out_html.exists() and out_html.stat().st_size > 25_000
+    wr_txt = out_html.read_text(encoding="utf-8")
+    for req in (
+        "https://m3x.umer.ai/cdn/v1/m3x.min.css",
+        "https://m3x.umer.ai/cdn/v1/m3x.min.js",
+        "m3-theme-controller",
+        "m3-card",
+        "m3-table",
+        "m3-tabs",
+    ):
+        assert req in wr_txt, f"Missing M3X marker in demo_war_room.html: {req}"
 
     demo_concepts = [
         {"rank": 1, "verdict": "GREENLIGHT_SHOOT", "hook_line": "My accountant refused to sign over $400", "premise": "Audit trap", "payoff": "2-line memo", "final_score": 0.81, "dm_send_rate_6p": 0.5, "hook_surprisal_bits": 9.4, "duel_win_rate": 0.88, "dm_samples": ["fix our software invoice memo"], "top_critiques": ["High stakes concrete hook"]},
@@ -817,7 +827,17 @@ def test_08_demo_html_generation(cal_report: Dict[str, Any]) -> Tuple[Path, Path
     concepts_html = ROOT / "demo_concepts.html"
     build_concepts_html(demo_concepts, "tech & AI creators", concepts_html)
     assert concepts_html.exists() and concepts_html.stat().st_size > 1_000
-    print(f"  ✓ Wrote {out_html.name} ({out_html.stat().st_size / 1024:.1f} KB) and {concepts_html.name} (None-safe).")
+    c_txt = concepts_html.read_text(encoding="utf-8")
+    for req in (
+        "https://m3x.umer.ai/cdn/v1/m3x.min.css",
+        "https://m3x.umer.ai/cdn/v1/m3x.min.js",
+        "m3-theme-controller",
+        "m3-card",
+        "m3-table",
+        "data-m3-sort",
+    ):
+        assert req in c_txt, f"Missing M3X marker in demo_concepts.html: {req}"
+    print(f"  ✓ Wrote M3X {out_html.name} ({out_html.stat().st_size / 1024:.1f} KB) and {concepts_html.name} (None-safe).")
     return out_html, concepts_html
 
 
@@ -1018,8 +1038,8 @@ def test_09_es6_lexer_dom_and_xss_nan_canary(out_html: Path, cal_report: Dict[st
 
 # --- 10. Real Chromium V8 Headless Verification via Microsoft Edge ---
 
-def test_10_headless_edge_v8_dom(out_html: Path) -> None:
-    print("[10/10] Running real Chromium V8 headless DOM verification...")
+def test_10_headless_edge_v8_dom(out_html: Path, concepts_html: Path) -> None:
+    print("[10/10] Running real Chromium V8 headless DOM verification (War Room + Concepts)...")
     edge_candidates = [
         Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
         Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
@@ -1032,32 +1052,40 @@ def test_10_headless_edge_v8_dom(out_html: Path) -> None:
         print("  ℹ Edge/Chromium not installed locally — skipped live V8 DOM dump.")
         return
 
-    file_url = out_html.resolve().as_uri()
-    with tempfile.TemporaryDirectory() as prof_dir:
-        proc = subprocess.run(
-            [
-                str(edge),
-                "--headless=new",
-                "--disable-gpu",
-                "--no-sandbox",
-                f"--user-data-dir={prof_dir}",
-                "--virtual-time-budget=2500",
-                "--dump-dom",
-                file_url,
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=30,
-        )
-    assert proc.returncode == 0, f"Edge headless exited {proc.returncode}: {proc.stderr[:400]}"
-    dom = proc.stdout
+    def _dump_dom(target_path: Path) -> str:
+        with tempfile.TemporaryDirectory() as prof_dir:
+            proc = subprocess.run(
+                [
+                    str(edge),
+                    "--headless=new",
+                    "--disable-gpu",
+                    "--no-sandbox",
+                    f"--user-data-dir={prof_dir}",
+                    "--virtual-time-budget=3000",
+                    "--dump-dom",
+                    target_path.resolve().as_uri(),
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+            )
+        assert proc.returncode == 0, f"Edge headless exited {proc.returncode}: {proc.stderr[:400]}"
+        return proc.stdout
+
+    dom = _dump_dom(out_html)
     for el_id in ("exec-winner", "loops-tbody", "dm-cards", "karaoke-strip", "hook-rewrites-list"):
         m = re.search(rf'id="{el_id}"[^>]*>(.*?)</', dom, re.S)
         assert m and len(m.group(1).strip()) > 0, f"Live V8 DOM left #{el_id} empty!"
+    assert 'id="appearance-sheet"' in dom, "Missing #appearance-sheet Theme Studio in War Room DOM!"
     assert "Most creators kill their own retention" in dom, "Hook rewrites did not render into live V8 DOM!"
-    print("  ✓ Real Edge Chromium V8 rendered #exec-winner, #loops-tbody, #dm-cards, #karaoke-strip & #hook-rewrites-list!")
+
+    cdom = _dump_dom(concepts_html)
+    assert 'id="concepts-table"' in cdom and "GREENLIGHT_SHOOT" in cdom and "My accountant refused to sign" in cdom, (
+        "Concepts HTML table did not render rows in live V8 DOM!"
+    )
+    print("  ✓ Real Edge Chromium V8 rendered War Room (5 panels + #appearance-sheet) & sortable Concepts table!")
 
 
 if __name__ == "__main__":
@@ -1068,7 +1096,7 @@ if __name__ == "__main__":
     test_05_silent_short_and_hook_rewrites()
     test_06_concept_killer_edges()
     cal = test_07_bradley_terry_stress()
-    war_html, _ = test_08_demo_html_generation(cal)
+    war_html, concepts_html = test_08_demo_html_generation(cal)
     test_09_es6_lexer_dom_and_xss_nan_canary(war_html, cal)
-    test_10_headless_edge_v8_dom(war_html)
+    test_10_headless_edge_v8_dom(war_html, concepts_html)
     print("\n🎉 ALL 10 PERFECTION VERIFICATION SUITES PASSED.")

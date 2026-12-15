@@ -46,28 +46,31 @@ def _encode_file_b64(path: Path) -> str:
 
 
 _WAR_ROOM_TEMPLATE = r"""<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-m3-theme="dark" data-m3-scheme="ocean" data-m3-motion="expressive">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NeuroLab — Viral Telemetry War Room</title>
+<link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
 <style>
+/* Domain layout & semantic telemetry tokens layered cleanly over M3X (@layer m3.*) */
 :root {
-  --bg: #090C10;
-  --card: #11161F;
-  --card-2: #161D29;
-  --border: #1E293B;
-  --text: #E2E8F0;
-  --muted: #94A3B8;
-  --dim: #64748B;
+  --bg: var(--md-sys-color-surface, #0B0F14);
+  --card: var(--md-sys-color-surface-container-low, #11161F);
+  --card-2: var(--md-sys-color-surface-container, #161D29);
+  --border: var(--md-sys-color-outline-variant, #263244);
+  --text: var(--md-sys-color-on-surface, #E2E8F0);
+  --muted: var(--md-sys-color-on-surface-variant, #94A3B8);
+  --dim: var(--md-sys-color-outline, #64748B);
+  --accent: var(--md-sys-color-primary, #06B6D4);
   --emerald: #10B981;
   --emerald-bg: rgba(16,185,129,0.14);
   --crimson: #EF4444;
   --crimson-bg: rgba(239,68,68,0.15);
   --amber: #F59E0B;
   --amber-bg: rgba(245,158,11,0.15);
-  --cyan: #06B6D4;
-  --violet: #8B5CF6;
+  --cyan: var(--md-sys-color-primary, #06B6D4);
+  --violet: var(--md-sys-color-tertiary, #8B5CF6);
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 * { box-sizing: border-box; }
@@ -77,84 +80,65 @@ html, body {
   font-size: 13px; line-height: 1.45;
 }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-.wrap { max-width: 1520px; margin: 0 auto; padding: 14px 18px 40px; }
+.wrap { max-width: 1520px; margin: 0 auto; padding: 12px 18px 40px; }
+.wr-appbar-actions { display: flex; align-items: center; gap: 8px; }
+.m3-icon { width: 20px; height: 20px; fill: currentColor; flex-shrink: 0; }
 
 /* Executive Top Strip */
 .exec-strip {
-  display: grid; grid-template-columns: 1.35fr 1fr 1.6fr; gap: 12px;
-  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  display: grid; grid-template-columns: 1.35fr 1fr 1.6fr; gap: 14px;
   padding: 14px 16px; margin-bottom: 10px; align-items: center;
 }
-.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
-.brand-left { display: flex; align-items: center; gap: 8px; }
-.brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
-.brand-title { font-weight: 700; font-size: 13.5px; letter-spacing: 0.04em; text-transform: uppercase; color: #F8FAFC; }
+.brand-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); display: inline-block; margin-right: 6px; }
 .winner-badge {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
-  background: var(--emerald-bg); border: 1px solid rgba(16,185,129,0.45); color: #6EE7B7;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+  background: var(--emerald-bg); border: 1px solid rgba(16,185,129,0.45); color: #059669;
   font-weight: 700; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+[data-m3-theme="dark"] .winner-badge, [data-m3-theme="dark"] .rw-delta, [data-m3-theme="dark"] .cred-ok, [data-m3-theme="dark"] .dm-msg { color: #6EE7B7; }
 .submeta { color: var(--muted); font-size: 11px; margin-top: 4px; }
 .prob-box { display: flex; align-items: center; gap: 14px; border-left: 1px solid var(--border); border-right: 1px solid var(--border); padding: 0 14px; }
-.prob-num { font-size: 30px; font-weight: 800; line-height: 1; color: #F8FAFC; }
-.cred-pill {
-  display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700;
-  letter-spacing: 0.02em; margin-top: 4px;
-}
-.cred-ok { background: var(--emerald-bg); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.4); }
-.cred-warn { background: var(--amber-bg); color: #FCD34D; border: 1px solid rgba(245,158,11,0.45); }
-.cred-bad { background: var(--crimson-bg); color: #FCA5A5; border: 1px solid rgba(239,68,68,0.45); }
-
+.prob-num { font-size: 30px; font-weight: 800; line-height: 1; color: var(--text); }
+.cred-pill { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.02em; margin-top: 4px; }
+.cred-ok { background: var(--emerald-bg); color: #059669; border: 1px solid rgba(16,185,129,0.4); }
+.cred-warn { background: var(--amber-bg); color: #B45309; border: 1px solid rgba(245,158,11,0.45); }
+[data-m3-theme="dark"] .cred-warn, [data-m3-theme="dark"] .fix-sev-MED { color: #FCD34D; }
+.cred-bad { background: var(--crimson-bg); color: #DC2626; border: 1px solid rgba(239,68,68,0.45); }
+[data-m3-theme="dark"] .cred-bad, [data-m3-theme="dark"] .fix-sev-HIGH { color: #FCA5A5; }
 .fixes-list { display: flex; flex-direction: column; gap: 5px; }
 .fix-pill {
   display: flex; align-items: flex-start; gap: 8px; text-align: left; width: 100%;
   background: var(--card-2); border: 1px solid var(--border); border-radius: 8px;
-  padding: 5px 9px; color: var(--text); cursor: pointer; font-size: 11.5px; transition: border-color .15s;
+  padding: 6px 9px; color: var(--text); cursor: pointer; font-size: 11.5px; transition: border-color .15s;
 }
-.fix-pill:hover { border-color: var(--cyan); }
-.fix-ts { color: var(--cyan); font-weight: 700; white-space: nowrap; }
-.fix-sev-HIGH { color: #FCA5A5; font-weight: 700; }
-.fix-sev-MED { color: #FCD34D; font-weight: 700; }
-.fix-sev-LOW { color: #94A3B8; font-weight: 700; }
+.fix-pill:hover { border-color: var(--accent); }
+.fix-ts { color: var(--accent); font-weight: 700; white-space: nowrap; }
+.fix-sev-HIGH { color: #DC2626; font-weight: 700; }
+.fix-sev-MED { color: #B45309; font-weight: 700; }
+.fix-sev-LOW { color: var(--muted); font-weight: 700; }
 
-/* Navigation + Shortcut Legend */
+/* Nav, Variants & Shortcut Bar */
 .nav-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.tab-btn {
-  background: var(--card); border: 1px solid var(--border); color: var(--muted);
-  padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 12px;
-}
-.tab-btn.active { background: rgba(6,182,212,0.14); border-color: var(--cyan); color: #67E8F9; }
-.var-pills { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-.var-btn {
-  background: var(--card); border: 1px solid var(--border); color: var(--muted);
-  padding: 5px 11px; border-radius: 999px; cursor: pointer; font-size: 11.5px; font-weight: 600;
-  max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.var-btn.active { background: var(--emerald-bg); border-color: var(--emerald); color: #6EE7B7; }
-.kbd-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 10.5px; color: var(--dim); margin-bottom: 12px; }
-kbd {
-  background: var(--card-2); border: 1px solid #334155; border-bottom-width: 2px; border-radius: 4px;
-  padding: 1px 5px; font-family: var(--mono); font-size: 10px; color: #CBD5E1;
-}
-
+.kbd-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 10.5px; color: var(--dim); margin: 4px 0 12px; }
+kbd { background: var(--card-2); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 1px 5px; font-family: var(--mono); font-size: 10px; color: var(--text); }
 .panel { display: none; }
 .panel.active { display: block; }
+.m3-tabs__panel { padding: 12px 0 0; }
+.m3-tabs__panel[hidden] { display: none; }
+.m3-chip { cursor: pointer; }
+.m3-button.active, .m3-button-group__item.active {
+  background: var(--md-sys-color-primary-container, rgba(6,182,212,0.18));
+  color: var(--md-sys-color-on-primary-container, #67E8F9);
+  border-color: var(--accent);
+}
 
-/* Deep Autopsy Grid */
-.autopsy-grid { display: grid; grid-template-columns: 340px 1fr; gap: 14px; align-items: start; }
-.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 13px; }
+/* Deep Autopsy Layout & Stage */
+.autopsy-grid { display: grid; grid-template-columns: 348px 1fr; gap: 14px; align-items: start; }
+.wr-pad { padding: 13px; }
 .card-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-
-.stage-wrap {
-  position: relative; width: 100%; aspect-ratio: 9 / 16; background: #04060A;
-  border-radius: 10px; overflow: hidden; border: 1px solid var(--border);
-}
-.stage-wrap video, .stage-wrap canvas, .stage-wrap svg {
-  position: absolute; inset: 0; width: 100%; height: 100%; display: block;
-}
-.stage-wrap video { object-fit: contain; z-index: 1; }
-.stage-wrap .proc-bg { z-index: 1; }
+.stage-wrap { position: relative; width: 100%; aspect-ratio: 9 / 16; background: #04060A; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+.stage-wrap video, .stage-wrap canvas, .stage-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage-wrap video, .stage-wrap .proc-bg { object-fit: contain; z-index: 1; }
 .stage-wrap .heat-canvas { z-index: 2; pointer-events: none; }
 .stage-wrap .hud-svg { z-index: 3; pointer-events: none; }
 .ui-coll-pill {
@@ -167,99 +151,67 @@ kbd {
 
 .controls-dock { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .ctrl-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.btn {
-  background: var(--card-2); border: 1px solid var(--border); color: var(--text);
-  padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 11.5px; font-weight: 600;
-}
-.btn:hover:not(:disabled) { border-color: var(--cyan); }
-.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.btn.active { background: rgba(6,182,212,0.18); border-color: var(--cyan); color: #67E8F9; }
-.btn-export { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #6EE7B7; font-size: 11px; padding: 3px 9px; }
-select, input[type="range"] { accent-color: var(--cyan); }
-select {
-  background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-  border-radius: 6px; padding: 4px 7px; font-size: 11.5px;
-}
+select { background: var(--card-2); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 11.5px; }
 
 /* Karaoke Surprisal Transcript Strip */
-.karaoke-box {
-  margin-top: 10px; background: #0B1018; border: 1px solid var(--border); border-radius: 8px;
-  padding: 7px 9px; height: 78px; overflow-y: auto; line-height: 1.75; position: relative;
-}
-.kw {
-  display: inline-block; padding: 0 3px; margin: 0 1px; border-radius: 4px;
-  cursor: pointer; font-size: 11.5px; transition: background .1s;
-}
+.karaoke-box { margin-top: 10px; background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 7px 9px; height: 78px; overflow-y: auto; line-height: 1.75; position: relative; }
+.kw { display: inline-block; padding: 0 3px; margin: 0 1px; border-radius: 4px; cursor: pointer; font-size: 11.5px; transition: background .1s; }
 .kw:hover { background: rgba(6,182,212,0.22); }
-.kw-hi { color: #6EE7B7; background: rgba(16,185,129,0.13); font-weight: 600; }
-.kw-mid { color: #E2E8F0; }
-.kw-lo { color: #64748B; }
-.kw.active { outline: 1px solid var(--cyan); background: rgba(6,182,212,0.28); color: #FFF; }
+.kw-hi { color: #059669; background: rgba(16,185,129,0.14); font-weight: 600; }
+[data-m3-theme="dark"] .kw-hi { color: #6EE7B7; }
+.kw-mid { color: var(--text); }
+.kw-lo { color: var(--dim); }
+.kw.active { outline: 1px solid var(--accent); background: rgba(6,182,212,0.26); }
 
 .kpi-mini-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
-.kpi-mini { background: var(--card-2); border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; }
+.kpi-mini { background: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
 .kpi-mini .k { font-size: 10px; color: var(--dim); text-transform: uppercase; }
-.kpi-mini .v { font-size: 14px; font-weight: 700; color: #F8FAFC; }
+.kpi-mini .v { font-size: 14px; font-weight: 700; color: var(--text); }
 
 /* Telemetry Tracks */
 .tracks-col { display: flex; flex-direction: column; gap: 10px; }
-.track-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px 10px; }
+.track-card { padding: 9px 12px 10px; }
 .track-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; margin-bottom: 4px; color: var(--muted); gap: 8px; flex-wrap: wrap; }
-.track-head strong { color: #F1F5F9; font-size: 11.5px; }
+.track-head strong { color: var(--text); font-size: 11.5px; }
 .track-legend { display: flex; gap: 10px; font-size: 10.5px; flex-wrap: wrap; }
 .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
 .track-canvas-box { position: relative; width: 100%; height: 112px; cursor: crosshair; touch-action: none; user-select: none; }
 .track-canvas-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#tooltip {
-  position: fixed; display: none; pointer-events: none; z-index: 999;
-  background: rgba(9,12,16,0.96); border: 1px solid #334155; border-radius: 8px;
-  padding: 7px 10px; font-size: 11px; color: #E2E8F0; box-shadow: 0 10px 26px rgba(0,0,0,0.55);
-  max-width: 280px;
-}
+#tooltip { position: fixed; display: none; pointer-events: none; z-index: 999; background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 11px; color: var(--text); box-shadow: 0 10px 26px rgba(0,0,0,0.45); max-width: 280px; }
 
-/* Surgical Hook Rewrites Card */
+/* Hook Rewrites, Duel, Council & Calibration Domain Grids */
 .rw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
-.rw-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px; display: flex; flex-direction: column; gap: 5px; }
+.rw-card { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px; display: flex; flex-direction: column; gap: 5px; }
 .rw-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.rw-arch { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #67E8F9; }
-.rw-delta { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--emerald-bg); color: #6EE7B7; }
-.rw-script { font-size: 13px; font-weight: 700; color: #F8FAFC; }
-
-/* Tables */
-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
-th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
-th { color: var(--dim); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.04em; }
-.delta-pos { color: #34D399; font-weight: 700; }
-.delta-neg { color: #F87171; font-weight: 700; }
-
-/* A/B/C Duel */
+.rw-arch { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+.rw-delta { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 5px; background: var(--emerald-bg); color: #059669; }
+.rw-script { font-size: 13px; font-weight: 700; color: var(--text); }
+.delta-pos { color: #059669; font-weight: 700; }
+[data-m3-theme="dark"] .delta-pos { color: #34D399; }
+.delta-neg { color: #DC2626; font-weight: 700; }
+[data-m3-theme="dark"] .delta-neg { color: #F87171; }
 .duel-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 14px; }
-.duel-stage-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
-.duel-stage-card.winner { border-color: var(--emerald); box-shadow: 0 0 0 1px rgba(16,185,129,0.28); }
+.duel-stage-card { padding: 10px; }
+.duel-stage-card.winner { border: 1px solid var(--emerald); box-shadow: 0 0 0 1px rgba(16,185,129,0.28); }
 .duel-stage-card .stage-wrap { max-width: 290px; margin: 0 auto; }
-
-/* Persona Council */
 .council-top { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; margin-bottom: 14px; }
 .dm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
-.dm-card { background: var(--card-2); border: 1px solid rgba(16,185,129,0.35); border-radius: 9px; padding: 9px 10px; }
-.dm-msg { font-size: 14px; font-weight: 700; color: #6EE7B7; margin: 3px 0; }
+.dm-card { background: var(--card-2); border: 1px solid rgba(16,185,129,0.35); border-radius: 10px; padding: 9px 10px; }
+.dm-msg { font-size: 14px; font-weight: 700; color: #059669; margin: 3px 0; }
 .swipe-row { display: flex; gap: 8px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .swipe-row:last-child { border-bottom: none; }
-.ts-chip {
-  background: rgba(6,182,212,0.14); border: 1px solid rgba(6,182,212,0.4); color: #67E8F9;
-  border-radius: 5px; padding: 1px 6px; font-size: 10.5px; cursor: pointer; font-weight: 700;
-}
-
-/* Calibration */
+.ts-chip { background: var(--md-sys-color-primary-container, rgba(6,182,212,0.14)); border: 1px solid var(--accent); color: var(--md-sys-color-on-primary-container, #67E8F9); border-radius: 6px; padding: 1px 6px; font-size: 10.5px; cursor: pointer; font-weight: 700; }
 .cal-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
 .w-bar-row { display: grid; grid-template-columns: 225px 1fr 64px; gap: 8px; align-items: center; margin-bottom: 6px; font-size: 11px; }
-.w-bar-track { position: relative; height: 12px; background: #0D131C; border-radius: 4px; overflow: hidden; }
-.w-bar-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: #475569; }
+.w-bar-track { position: relative; height: 12px; background: var(--card-2); border-radius: 4px; overflow: hidden; }
+.w-bar-mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--dim); }
 .w-bar-fill { position: absolute; top: 1px; bottom: 1px; border-radius: 3px; }
 .metric-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.metric-tile { background: var(--card-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; }
+.metric-tile { background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
 .metric-tile .label { font-size: 10.5px; color: var(--dim); text-transform: uppercase; }
-.metric-tile .val { font-size: 22px; font-weight: 800; margin-top: 2px; }
+.metric-tile .val { font-size: 22px; font-weight: 800; margin-top: 2px; color: var(--text); }
+.wr-table-plain { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+.wr-table-plain th, .wr-table-plain td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
 
 @media (max-width: 1060px) {
   .exec-strip { grid-template-columns: 1fr; }
@@ -269,13 +221,25 @@ th { color: var(--dim); font-size: 10.5px; text-transform: uppercase; letter-spa
 </style>
 </head>
 <body>
+<header class="m3-app-bar m3-app-bar--sticky">
+  <div class="m3-app-bar__row">
+    <h1 class="m3-app-bar__title" style="display:flex;align-items:center;font-size:15px;font-weight:700;letter-spacing:0.02em;">
+      <span class="brand-dot"></span>NeuroLab · Viral Telemetry War Room
+    </h1>
+    <div class="m3-app-bar__trailing wr-appbar-actions">
+      <button type="button" class="m3-button m3-button--tonal m3-button--xs" id="btn-export-md" title="Download editor-ready cut list Markdown">
+        <span class="m3-button__label">⬇ Export Cut-List (.md)</span>
+      </button>
+      <button type="button" class="m3-icon-button m3-icon-button--tonal" data-m3-sheet-open="#appearance-sheet" aria-label="Appearance settings">
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
 <div class="wrap">
-  <div class="exec-strip">
+  <article class="m3-card m3-card--elevated exec-strip">
     <div>
-      <div class="brand-row">
-        <div class="brand-left"><span class="brand-dot"></span><span class="brand-title">NeuroLab Viral Telemetry War Room</span></div>
-        <button class="btn btn-export" id="btn-export-md" title="Download editor-ready cut list Markdown">⬇ Export Cut-List (.md)</button>
-      </div>
       <div id="exec-winner"></div>
       <div class="submeta" id="exec-submeta"></div>
     </div>
@@ -293,208 +257,247 @@ th { color: var(--dim); font-size: 10.5px; text-transform: uppercase; letter-spa
       <div class="card-title" style="margin-bottom:5px">Top 3 Surgical Timestamped Fixes (click to seek)</div>
       <div class="fixes-list" id="exec-fixes"></div>
     </div>
+  </article>
+
+  <div class="m3-tabs" id="war-room-tabs">
+    <div class="nav-row">
+      <div class="m3-tabs__tablist" role="tablist" aria-label="War Room views">
+        <button type="button" id="tab-autopsy" class="m3-tabs__tab m3-state-layer tab-btn is-active active" role="tab" aria-selected="true" aria-controls="panel-autopsy" data-tab="autopsy" tabindex="0"><span class="m3-tabs__content">Deep Autopsy</span></button>
+        <button type="button" id="tab-duel" class="m3-tabs__tab m3-state-layer tab-btn" role="tab" aria-selected="false" aria-controls="panel-duel" data-tab="duel" tabindex="-1"><span class="m3-tabs__content">A/B/C Hook Duel</span></button>
+        <button type="button" id="tab-council" class="m3-tabs__tab m3-state-layer tab-btn" role="tab" aria-selected="false" aria-controls="panel-council" data-tab="council" tabindex="-1"><span class="m3-tabs__content">12-Persona Council</span></button>
+        <button type="button" id="tab-calibration" class="m3-tabs__tab m3-state-layer tab-btn" role="tab" aria-selected="false" aria-controls="panel-calibration" data-tab="calibration" tabindex="-1"><span class="m3-tabs__content">Niche Calibration</span></button>
+        <span class="m3-tabs__indicator" aria-hidden="true"></span>
+      </div>
+      <div class="m3-chip-group" role="group" aria-label="Video variants" id="variant-pills"></div>
+    </div>
+
+    <div class="kbd-bar">
+      <span><kbd>Space</kbd> Play/Pause</span>
+      <span><kbd>←</kbd>/<kbd>→</kbd> ±1f (<kbd>Shift</kbd> ±1s)</span>
+      <span><kbd>H</kbd> Heatmap</span>
+      <span><kbd>Z</kbd> Hook Zoom</span>
+      <span><kbd>L</kbd> 0–5s Loop</span>
+      <span><kbd>1</kbd>–<kbd>4</kbd> Tabs</span>
+    </div>
+
+    <div class="m3-tabs__panels">
+      <!-- TAB 1: DEEP AUTOPSY -->
+      <section id="panel-autopsy" class="m3-tabs__panel panel active" role="tabpanel" aria-labelledby="tab-autopsy">
+        <div class="autopsy-grid">
+          <article class="m3-card m3-card--elevated wr-pad">
+            <div class="card-title">
+              <span id="stage-filename">Variant A</span>
+              <span class="mono" id="time-readout" style="color:var(--accent)">0:00.0 / 0:00.0</span>
+            </div>
+            <div class="stage-wrap" id="main-stage">
+              <video id="main-video" playsinline preload="auto"></video>
+              <canvas id="main-proc-bg" class="proc-bg" width="360" height="640" style="display:none"></canvas>
+              <canvas id="main-heat" class="heat-canvas" width="360" height="640"></canvas>
+              <svg id="main-hud" class="hud-svg" viewBox="0 0 1080 1920" preserveAspectRatio="none"></svg>
+              <div id="ui-coll-pill" class="ui-coll-pill mono" style="display:none"></div>
+            </div>
+            <div class="controls-dock">
+              <div class="ctrl-row">
+                <button type="button" class="m3-button m3-button--filled m3-button--xs" id="btn-play">▶ Play</button>
+                <button type="button" class="m3-button m3-button--tonal m3-button--xs" id="btn-step-back" title="-1 frame (-1/24s)">◀ -1f</button>
+                <button type="button" class="m3-button m3-button--tonal m3-button--xs" id="btn-step-fwd" title="+1 frame (+1/24s)">+1f ▶</button>
+                <button type="button" class="m3-button m3-button--outlined m3-button--xs" id="btn-speed-half">0.5×</button>
+                <button type="button" class="m3-button m3-button--outlined m3-button--xs" id="btn-speed-quarter">0.25×</button>
+                <button type="button" class="m3-button m3-button--outlined m3-button--xs" id="btn-loop-hook">0–5s Loop</button>
+              </div>
+              <div class="m3-slider" id="heat-slider-wrap" data-m3-slider data-unit="%">
+                <div class="m3-slider__header">
+                  <label class="m3-slider__label" for="heat-opacity" style="font-size:11px;color:var(--muted)">Heatmap Opacity</label>
+                  <span class="m3-slider__output mono" id="heat-pct" aria-hidden="true" style="font-size:11px">65%</span>
+                </div>
+                <div class="m3-slider__control">
+                  <input class="m3-slider__native" id="heat-opacity" type="range" min="0" max="100" value="65">
+                  <div class="m3-slider__track-wrap" aria-hidden="true">
+                    <div class="m3-slider__track m3-slider__active"></div>
+                    <div class="m3-slider__track m3-slider__inactive--end"></div>
+                    <div class="m3-slider__thumb"><span class="m3-slider__handle"></span><span class="m3-slider__value-label">65%</span></div>
+                  </div>
+                </div>
+              </div>
+              <div id="sal-warn" class="submeta" style="display:none;color:var(--amber);margin:0"></div>
+              <div class="ctrl-row">
+                <select id="heat-mode">
+                  <option value="thermal">Thermal (Turbo-Alpha)</option>
+                  <option value="collision">UI-Collision Only</option>
+                </select>
+                <select id="hud-platform">
+                  <option value="UNIVERSAL">HUD: Universal</option>
+                  <option value="TIKTOK">HUD: TikTok</option>
+                  <option value="IG_REELS">HUD: IG Reels</option>
+                  <option value="YT_SHORTS">HUD: YT Shorts</option>
+                  <option value="OFF">HUD: Off</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-title" style="margin:10px 0 3px"><span>Surprisal Karaoke Transcript</span><span style="color:var(--emerald);font-size:9.5px">Green &ge;9b · click word</span></div>
+            <div class="karaoke-box" id="karaoke-strip"></div>
+            <div class="kpi-mini-grid" id="mini-kpis"></div>
+          </article>
+
+          <div class="tracks-col">
+            <article class="m3-card m3-card--filled" style="padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+              <div style="font-size:11.5px;color:var(--muted)">Click or drag any track to frame-seek · Hover for live readout</div>
+              <div class="m3-button-group m3-button-group--connected m3-button-group--xs" role="group" aria-label="Timeline zoom">
+                <button type="button" class="m3-button-group__item" id="btn-hook-zoom">Hook Zoom (0–5s)</button>
+                <button type="button" class="m3-button-group__item active" id="btn-full-zoom">Full Timeline</button>
+              </div>
+            </article>
+
+            <article class="m3-card m3-card--elevated track-card">
+              <div class="track-head">
+                <strong>1. JEPA Semantic Surprise vs. Pixel Chaos</strong>
+                <div class="track-legend">
+                  <span><i class="lg-dot" style="background:var(--emerald)"></i>Semantic Surprise</span>
+                  <span><i class="lg-dot" style="background:#94A3B8"></i>Pixel Chaos</span>
+                  <span><i class="lg-dot" style="background:var(--crimson)"></i>Sensory Spam Band</span>
+                </div>
+              </div>
+              <div class="track-canvas-box" data-track="0"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
+            </article>
+
+            <article class="m3-card m3-card--elevated track-card">
+              <div class="track-head">
+                <strong>2. Visual Clarity &amp; Processing Friction</strong>
+                <div class="track-legend">
+                  <span><i class="lg-dot" style="background:var(--cyan)"></i>Clarity (0–100)</span>
+                  <span><i class="lg-dot" style="background:var(--amber)"></i>OCR Load &gt;180 WPM</span>
+                  <span><i class="lg-dot" style="background:var(--crimson)"></i>UI Collision %</span>
+                </div>
+              </div>
+              <div class="track-canvas-box" data-track="1"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
+            </article>
+
+            <article class="m3-card m3-card--elevated track-card">
+              <div class="track-head">
+                <strong>3. Curiosity Debt (Open-Loop Ladder)</strong>
+                <div class="track-legend">
+                  <span><i class="lg-dot" style="background:var(--violet)"></i>Active Loop Stakes</span>
+                  <span><i class="lg-dot" style="background:var(--crimson)"></i>Swipe Exit-Ramp (Debt = 0)</span>
+                </div>
+              </div>
+              <div class="track-canvas-box" data-track="2"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
+            </article>
+
+            <article class="m3-card m3-card--elevated track-card">
+              <div class="track-head">
+                <strong>4. Visual–Verbal Tension, Audio RMS &amp; Shot Cuts</strong>
+                <div class="track-legend">
+                  <span><i class="lg-dot" style="background:var(--violet)"></i>Tension</span>
+                  <span><i class="lg-dot" style="background:#64748B"></i>Audio RMS</span>
+                  <span><i class="lg-dot" style="background:var(--crimson)"></i>Dead Air</span>
+                  <span><i class="lg-dot" style="background:var(--amber)"></i>Shot Cuts</span>
+                </div>
+              </div>
+              <div class="track-canvas-box" data-track="3"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
+            </article>
+
+            <article class="m3-card m3-card--outlined wr-pad" id="hook-rewrites-card" style="display:none">
+              <div class="card-title"><span>AI Surgical 0–3s Hook Rewrites (Surprisal Verified)</span><span class="mono" id="rw-meta"></span></div>
+              <div class="rw-grid" id="hook-rewrites-list"></div>
+            </article>
+
+            <article class="m3-card m3-card--elevated wr-pad">
+              <div class="card-title"><span>Extracted Open Loops (Whisper-Grounded)</span><span class="mono" id="loop-summary"></span></div>
+              <div class="m3-table-container m3-table-container--sticky" tabindex="0" role="region" aria-label="Extracted open loops">
+                <table class="m3-table m3-table--compact m3-table--sticky-header wr-table-plain">
+                  <thead><tr><th scope="col">ID</th><th scope="col">Type</th><th scope="col">Open</th><th scope="col">Close</th><th scope="col">Stakes</th><th scope="col">Viewer Question</th></tr></thead>
+                  <tbody id="loops-tbody"></tbody>
+                </table>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: A/B/C HOOK DUEL -->
+      <section id="panel-duel" class="m3-tabs__panel panel" role="tabpanel" aria-labelledby="tab-duel" hidden>
+        <div id="duel-single-banner" class="m3-banner m3-banner--tonal" role="region" aria-label="Hook Duel tip" style="display:none;margin-bottom:12px;">
+          <div class="m3-banner__content">
+            <p class="m3-banner__message">Drop 2–3 hook edits (e.g. <code class="mono">hook_A.mp4</code>, <code class="mono">hook_B.mp4</code>) into <code class="mono">/MyDrive/NeuroLab/inbox/</code> to unlock frame-locked side-by-side Hook Duel mode. Showing Variant A vs. Outlier Benchmarks below.</p>
+          </div>
+        </div>
+        <article class="m3-card m3-card--filled wr-pad" style="margin-bottom:12px">
+          <div class="ctrl-row" style="justify-content:space-between">
+            <div class="ctrl-row">
+              <button type="button" class="m3-button m3-button--filled m3-button--xs" id="duel-play">▶ Sync Play All</button>
+              <button type="button" class="m3-button m3-button--outlined m3-button--xs" id="duel-half">0.5× Slow-Mo</button>
+              <button type="button" class="m3-button m3-button--outlined m3-button--xs" id="duel-hook-loop">0–5s Hook Loop</button>
+              <span class="mono" id="duel-clock" style="color:var(--accent);margin-left:8px">0:00.0</span>
+            </div>
+            <div class="ctrl-row" id="duel-audio-solo"></div>
+          </div>
+        </article>
+        <div class="duel-grid" id="duel-stages"></div>
+        <article class="m3-card m3-card--elevated wr-pad">
+          <div class="card-title" id="duel-table-title">Side-by-Side Metric Delta Table (vs Variant A)</div>
+          <div class="m3-table-container m3-table-container--sticky" tabindex="0" role="region" aria-label="Metric delta comparison">
+            <table class="m3-table m3-table--compact m3-table--sticky-header wr-table-plain" id="duel-table"></table>
+          </div>
+        </article>
+      </section>
+
+      <!-- TAB 3: 12-PERSONA TAIL COUNCIL -->
+      <section id="panel-council" class="m3-tabs__panel panel" role="tabpanel" aria-labelledby="tab-council" hidden>
+        <div class="council-top">
+          <article class="m3-card m3-card--elevated wr-pad">
+            <div class="card-title"><span>Emotional Arousal Tail Distribution (−2 to +2)</span><span id="bimodal-badge" class="cred-pill cred-warn"></span></div>
+            <canvas id="arousal-hist" style="width:100%;height:200px;display:block"></canvas>
+            <div class="kpi-mini-grid" id="council-kpis" style="margin-top:8px"></div>
+          </article>
+          <article class="m3-card m3-card--elevated wr-pad">
+            <div class="card-title">Verified 3–7 Word DM-Send Messages (Anti-Sycophancy Gate Passed)</div>
+            <div class="dm-grid" id="dm-cards"></div>
+          </article>
+        </div>
+        <div class="council-top">
+          <article class="m3-card m3-card--elevated wr-pad">
+            <div class="card-title">Swipe-Away Autopsy (click timestamp to jump)</div>
+            <div id="swipe-feed"></div>
+          </article>
+          <article class="m3-card m3-card--elevated wr-pad">
+            <div class="card-title">Comment-Debate Triggers</div>
+            <div id="debate-feed"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 4: NICHE CALIBRATION -->
+      <section id="panel-calibration" class="m3-tabs__panel panel" role="tabpanel" aria-labelledby="tab-calibration" hidden>
+        <div id="cal-container"></div>
+      </section>
+    </div>
   </div>
+</div>
 
-  <div class="nav-row">
-    <div class="tabs">
-      <button class="tab-btn active" data-tab="autopsy">Deep Autopsy</button>
-      <button class="tab-btn" data-tab="duel">A/B/C Hook Duel</button>
-      <button class="tab-btn" data-tab="council">12-Persona Tail Council</button>
-      <button class="tab-btn" data-tab="calibration">Niche Calibration</button>
+<!-- Trailing Theme Studio Side Sheet (M3X Theme Controller) -->
+<div id="appearance-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="m3-sheet__scrim" aria-hidden="true"></div>
+  <div class="m3-sheet__panel">
+    <div class="m3-sheet__header">
+      <h2 id="sheet-title" class="m3-sheet__title">Appearance</h2>
+      <button type="button" class="m3-sheet__close" aria-label="Close" data-m3-sheet-close>✕</button>
     </div>
-    <div class="var-pills" id="variant-pills"></div>
+    <div class="m3-sheet__body">
+      <section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>
+    </div>
   </div>
-  <div class="kbd-bar">
-    <span><kbd>Space</kbd> Play/Pause</span>
-    <span><kbd>←</kbd>/<kbd>→</kbd> ±1f (<kbd>Shift</kbd> ±1s)</span>
-    <span><kbd>H</kbd> Heatmap</span>
-    <span><kbd>Z</kbd> Hook Zoom</span>
-    <span><kbd>L</kbd> 0–5s Loop</span>
-    <span><kbd>1</kbd>–<kbd>4</kbd> Tabs</span>
-  </div>
-
-  <!-- TAB 1: DEEP AUTOPSY -->
-  <section id="panel-autopsy" class="panel active">
-    <div class="autopsy-grid">
-      <div class="card">
-        <div class="card-title">
-          <span id="stage-filename">Variant A</span>
-          <span class="mono" id="time-readout" style="color:var(--cyan)">0:00.0 / 0:00.0</span>
-        </div>
-        <div class="stage-wrap" id="main-stage">
-          <video id="main-video" playsinline preload="auto"></video>
-          <canvas id="main-proc-bg" class="proc-bg" width="360" height="640" style="display:none"></canvas>
-          <canvas id="main-heat" class="heat-canvas" width="360" height="640"></canvas>
-          <svg id="main-hud" class="hud-svg" viewBox="0 0 1080 1920" preserveAspectRatio="none"></svg>
-          <div id="ui-coll-pill" class="ui-coll-pill mono" style="display:none"></div>
-        </div>
-        <div class="controls-dock">
-          <div class="ctrl-row">
-            <button class="btn" id="btn-play">▶ Play</button>
-            <button class="btn" id="btn-step-back" title="-1 frame (-1/24s)">◀ -1f</button>
-            <button class="btn" id="btn-step-fwd" title="+1 frame (+1/24s)">+1f ▶</button>
-            <button class="btn" id="btn-speed-half">0.5×</button>
-            <button class="btn" id="btn-speed-quarter">0.25×</button>
-            <button class="btn" id="btn-loop-hook">0–5s Loop</button>
-          </div>
-          <div class="ctrl-row">
-            <span style="font-size:11px;color:var(--muted)">Heatmap</span>
-            <input type="range" id="heat-opacity" min="0" max="100" value="65" style="flex:1">
-            <span class="mono" id="heat-pct" style="font-size:11px;width:32px;text-align:right">65%</span>
-          </div>
-          <div id="sal-warn" class="submeta" style="display:none;color:var(--amber);margin:0"></div>
-          <div class="ctrl-row">
-            <select id="heat-mode">
-              <option value="thermal">Thermal (Turbo-Alpha)</option>
-              <option value="collision">UI-Collision Only</option>
-            </select>
-            <select id="hud-platform">
-              <option value="UNIVERSAL">HUD: Universal</option>
-              <option value="TIKTOK">HUD: TikTok</option>
-              <option value="IG_REELS">HUD: IG Reels</option>
-              <option value="YT_SHORTS">HUD: YT Shorts</option>
-              <option value="OFF">HUD: Off</option>
-            </select>
-          </div>
-        </div>
-        <div class="card-title" style="margin:10px 0 3px"><span>Surprisal Karaoke Transcript</span><span style="color:var(--emerald);font-size:9.5px">Green &ge;9b · click word</span></div>
-        <div class="karaoke-box" id="karaoke-strip"></div>
-        <div class="kpi-mini-grid" id="mini-kpis"></div>
-      </div>
-
-      <div class="tracks-col">
-        <div class="card" style="padding:8px 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-          <div style="font-size:11.5px;color:var(--muted)">Click or drag any track to frame-seek · Hover for live readout</div>
-          <div style="display:flex;gap:6px">
-            <button class="btn" id="btn-hook-zoom">Hook Zoom (0–5s)</button>
-            <button class="btn active" id="btn-full-zoom">Full Timeline</button>
-          </div>
-        </div>
-
-        <div class="track-card">
-          <div class="track-head">
-            <strong>1. JEPA Semantic Surprise vs. Pixel Chaos</strong>
-            <div class="track-legend">
-              <span><i class="lg-dot" style="background:var(--emerald)"></i>Semantic Surprise</span>
-              <span><i class="lg-dot" style="background:#94A3B8"></i>Pixel Chaos</span>
-              <span><i class="lg-dot" style="background:var(--crimson)"></i>Sensory Spam Band</span>
-            </div>
-          </div>
-          <div class="track-canvas-box" data-track="0"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
-        </div>
-
-        <div class="track-card">
-          <div class="track-head">
-            <strong>2. Visual Clarity &amp; Processing Friction</strong>
-            <div class="track-legend">
-              <span><i class="lg-dot" style="background:var(--cyan)"></i>Clarity (0–100)</span>
-              <span><i class="lg-dot" style="background:var(--amber)"></i>OCR Load &gt;180 WPM</span>
-              <span><i class="lg-dot" style="background:var(--crimson)"></i>UI Collision %</span>
-            </div>
-          </div>
-          <div class="track-canvas-box" data-track="1"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
-        </div>
-
-        <div class="track-card">
-          <div class="track-head">
-            <strong>3. Curiosity Debt (Open-Loop Ladder)</strong>
-            <div class="track-legend">
-              <span><i class="lg-dot" style="background:var(--violet)"></i>Active Loop Stakes</span>
-              <span><i class="lg-dot" style="background:var(--crimson)"></i>Swipe Exit-Ramp (Debt = 0)</span>
-            </div>
-          </div>
-          <div class="track-canvas-box" data-track="2"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
-        </div>
-
-        <div class="track-card">
-          <div class="track-head">
-            <strong>4. Visual–Verbal Tension, Audio RMS &amp; Shot Cuts</strong>
-            <div class="track-legend">
-              <span><i class="lg-dot" style="background:var(--violet)"></i>Tension</span>
-              <span><i class="lg-dot" style="background:#64748B"></i>Audio RMS</span>
-              <span><i class="lg-dot" style="background:var(--crimson)"></i>Dead Air</span>
-              <span><i class="lg-dot" style="background:var(--amber)"></i>Shot Cuts</span>
-            </div>
-          </div>
-          <div class="track-canvas-box" data-track="3"><canvas class="data-c"></canvas><canvas class="play-c"></canvas></div>
-        </div>
-
-        <div class="card" id="hook-rewrites-card" style="display:none">
-          <div class="card-title"><span>AI Surgical 0–3s Hook Rewrites (Surprisal Verified)</span><span class="mono" id="rw-meta"></span></div>
-          <div class="rw-grid" id="hook-rewrites-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-title"><span>Extracted Open Loops (Whisper-Grounded)</span><span class="mono" id="loop-summary"></span></div>
-          <table>
-            <thead><tr><th>ID</th><th>Type</th><th>Open</th><th>Close</th><th>Stakes</th><th>Viewer Question</th></tr></thead>
-            <tbody id="loops-tbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 2: A/B/C HOOK DUEL -->
-  <section id="panel-duel" class="panel">
-    <div id="duel-single-banner" class="card" style="display:none;margin-bottom:12px;color:var(--muted)">
-      Drop 2–3 hook edits (e.g. <code class="mono">hook_A.mp4</code>, <code class="mono">hook_B.mp4</code>) into <code class="mono">/MyDrive/NeuroLab/inbox/</code> to unlock frame-locked side-by-side Hook Duel mode. Showing Variant A vs. Outlier Benchmarks below.
-    </div>
-    <div class="card" style="margin-bottom:12px">
-      <div class="ctrl-row" style="justify-content:space-between">
-        <div class="ctrl-row">
-          <button class="btn" id="duel-play">▶ Sync Play All</button>
-          <button class="btn" id="duel-half">0.5× Slow-Mo</button>
-          <button class="btn" id="duel-hook-loop">0–5s Hook Loop</button>
-          <span class="mono" id="duel-clock" style="color:var(--cyan);margin-left:8px">0:00.0</span>
-        </div>
-        <div class="ctrl-row" id="duel-audio-solo"></div>
-      </div>
-    </div>
-    <div class="duel-grid" id="duel-stages"></div>
-    <div class="card">
-      <div class="card-title" id="duel-table-title">Side-by-Side Metric Delta Table (vs Variant A)</div>
-      <table id="duel-table"></table>
-    </div>
-  </section>
-
-  <!-- TAB 3: 12-PERSONA TAIL COUNCIL -->
-  <section id="panel-council" class="panel">
-    <div class="council-top">
-      <div class="card">
-        <div class="card-title"><span>Emotional Arousal Tail Distribution (−2 to +2)</span><span id="bimodal-badge" class="cred-pill cred-warn"></span></div>
-        <canvas id="arousal-hist" style="width:100%;height:200px;display:block"></canvas>
-        <div class="kpi-mini-grid" id="council-kpis" style="margin-top:8px"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Verified 3–7 Word DM-Send Messages (Anti-Sycophancy Gate Passed)</div>
-        <div class="dm-grid" id="dm-cards"></div>
-      </div>
-    </div>
-    <div class="council-top">
-      <div class="card">
-        <div class="card-title">Swipe-Away Autopsy (click timestamp to jump)</div>
-        <div id="swipe-feed"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">Comment-Debate Triggers</div>
-        <div id="debate-feed"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- TAB 4: NICHE CALIBRATION -->
-  <section id="panel-calibration" class="panel">
-    <div id="cal-container"></div>
-  </section>
 </div>
 
 <div id="tooltip" class="mono"></div>
 
 __MEDIA_SCRIPTS__
 <script id="payload-json" type="application/json">__PAYLOAD_JSON__</script>
+<script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>
 <script>
 (() => {
+  if (window.M3X) {
+    try { window.M3X.initTheme(); window.M3X.init(); } catch (_e) {}
+  }
   const DATA = JSON.parse(document.getElementById('payload-json').textContent);
   const SAFE_ZONES = DATA.safe_zones;
   const VIDEOS = DATA.videos || [];
@@ -527,6 +530,9 @@ __MEDIA_SCRIPTS__
   }
   function copyText(str, btn) {
     const flash = () => {
+      if (window.M3X && typeof window.M3X.toast === 'function') {
+        window.M3X.toast({ message: 'Copied hook script to clipboard!' });
+      }
       if (!btn) return;
       const prev = btn.textContent;
       btn.textContent = '✓ Copied!';
@@ -919,9 +925,12 @@ __MEDIA_SCRIPTS__
   function renderVariantPills() {
     const box = document.getElementById('variant-pills');
     box.innerHTML = VIDEOS.map((v, i) =>
-      `<button class="var-btn ${i === activeIdx ? 'active' : ''}" data-v="${i}" title="${esc(v.video_metadata.filename)}">${variantLabel(i)}: ${esc(v.video_metadata.filename)}</button>`
+      `<button type="button" class="m3-chip m3-chip--filter m3-state-layer ${i === activeIdx ? 'is-selected' : ''}" data-m3-ripple aria-pressed="${i === activeIdx ? 'true' : 'false'}" data-v="${i}" title="${esc(v.video_metadata.filename)}"><span class="m3-chip__label">${variantLabel(i)}: ${esc(v.video_metadata.filename)}</span></button>`
     ).join('');
     box.querySelectorAll('[data-v]').forEach(btn => btn.addEventListener('click', () => loadVariant(parseInt(btn.dataset.v, 10))));
+    if (window.M3X && typeof window.M3X.init === 'function') {
+      try { window.M3X.init(box); } catch (_e) {}
+    }
   }
 
   function renderMiniKPIs(vObj) {
@@ -1026,7 +1035,7 @@ __MEDIA_SCRIPTS__
         ${vis ? `<div class="submeta" style="margin:0"><strong>Frame 0:</strong> ${esc(vis)}</div>` : ''}
         ${ost ? `<div class="submeta" style="margin:0"><strong>Text overlay:</strong> <span class="mono">${esc(ost)}</span></div>` : ''}
         ${why ? `<div class="submeta" style="margin:0;color:var(--dim)">${esc(why)}</div>` : ''}
-        <div style="margin-top:auto;padding-top:4px"><button class="btn" data-copy-rw="${idx}" style="font-size:10.5px;padding:3px 8px">Copy Hook</button></div>
+        <div style="margin-top:auto;padding-top:4px"><button type="button" class="m3-button m3-button--tonal m3-button--xs" data-copy-rw="${idx}"><span class="m3-button__label">Copy Hook</span></button></div>
       </div>`;
     }).join('');
     document.querySelectorAll('[data-copy-rw]').forEach(btn => {
@@ -1472,7 +1481,7 @@ __MEDIA_SCRIPTS__
     singleBanner.style.display = VIDEOS.length === 1 ? 'block' : 'none';
 
     stages.innerHTML = VIDEOS.map((v, i) => `
-      <div class="duel-stage-card ${i === winnerIdx && !hasTie && VIDEOS.length > 1 ? 'winner' : ''}">
+      <article class="m3-card m3-card--elevated duel-stage-card ${i === winnerIdx && !hasTie && VIDEOS.length > 1 ? 'winner' : ''}">
         <div class="card-title">
           <span>Variant ${variantLabel(i)}: ${esc(v.video_metadata.filename)}</span>
           <span class="mono" style="color:var(--emerald)">${(scores[i] * 100).toFixed(0)}%</span>
@@ -1483,7 +1492,7 @@ __MEDIA_SCRIPTS__
           <canvas id="duel-h-${i}" class="heat-canvas" width="360" height="640"></canvas>
           <svg id="duel-hud-${i}" class="hud-svg" viewBox="0 0 1080 1920" preserveAspectRatio="none"></svg>
         </div>
-      </div>`).join('');
+      </article>`).join('');
 
     duelPlayers = [];
     VIDEOS.forEach((v, i) => {
@@ -1505,8 +1514,8 @@ __MEDIA_SCRIPTS__
     duelPlayers.forEach((p, i) => { if (p.hasMp4 && p.dur > bestDur) { bestDur = p.dur; duelMasterIdx = i; } });
 
     soloBox.innerHTML = '<span style="font-size:11px;color:var(--muted)">Audio Solo:</span>'
-      + VIDEOS.map((_, i) => `<button class="btn ${i === soloIdx ? 'active' : ''}" data-solo="${i}">${variantLabel(i)}</button>`).join('')
-      + `<button class="btn ${soloIdx === -1 ? 'active' : ''}" data-solo="-1">Mute</button>`;
+      + VIDEOS.map((_, i) => `<button type="button" class="m3-button m3-button--outlined m3-button--xs ${i === soloIdx ? 'active' : ''}" data-solo="${i}">${variantLabel(i)}</button>`).join('')
+      + `<button type="button" class="m3-button m3-button--outlined m3-button--xs ${soloIdx === -1 ? 'active' : ''}" data-solo="-1">Mute</button>`;
     soloBox.querySelectorAll('[data-solo]').forEach(btn => btn.addEventListener('click', () => {
       soloIdx = parseInt(btn.dataset.solo, 10);
       duelPlayers.forEach((p, i) => p.video.muted = (i !== soloIdx));
@@ -1583,11 +1592,11 @@ __MEDIA_SCRIPTS__
     const pVal = CAL.permutation_p_value;
     const pColor = (pVal != null && pVal < 0.05) ? 'var(--emerald)' : 'var(--amber)';
     box.innerHTML = `<div class="cal-grid">
-      <div class="card">
+      <article class="m3-card m3-card--elevated wr-pad">
         <div class="card-title"><span>Learned ΔΦ Bradley-Terry Weights</span><span style="color:var(--muted)">Green = Outlier Driver · Red = Flop Driver</span></div>
         ${bars}
-      </div>
-      <div class="card">
+      </article>
+      <article class="m3-card m3-card--elevated wr-pad">
         <div class="card-title">Cross-Validation Proof (${esc(CAL.cv_strategy || 'LOOCV')})</div>
         <div class="metric-tiles">
           <div class="metric-tile"><div class="label">CV Pairwise Acc</div><div class="val mono" style="color:var(--emerald)">${(safeNum(CAL.loco_pairwise_accuracy) * 100).toFixed(1)}%</div></div>
@@ -1599,7 +1608,7 @@ __MEDIA_SCRIPTS__
         </div>
         <div class="submeta" style="margin-top:12px">Trust Gate: <strong class="mono">${esc(CAL.trust_gate)}</strong> · Log-Loss ${safeNum(CAL.loco_log_loss).toFixed(3)} vs Chance ${safeNum(CAL.naive_chance_log_loss, 0.693).toFixed(3)} · C=${esc(CAL.selected_C)}</div>
         ${CAL.statistical_boundary_note ? `<div class="submeta" style="margin-top:6px;color:var(--amber)">${esc(CAL.statistical_boundary_note)}</div>` : ''}
-      </div>
+      </article>
     </div>`;
   }
 
@@ -1659,21 +1668,58 @@ __MEDIA_SCRIPTS__
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 1500);
+    if (window.M3X && typeof window.M3X.toast === 'function') {
+      window.M3X.toast({ message: `Exported ${stem}_cut_list.md` });
+    }
   }
   document.getElementById('btn-export-md').addEventListener('click', exportCutListMd);
 
-  function switchTab(name) {
+  const TAB_NAMES = ['autopsy', 'duel', 'council', 'calibration'];
+  const tabsRoot = document.getElementById('war-room-tabs');
+  function _activateTabVisuals(name) {
     if (name === activeTab) return;
     if (activeTab === 'autopsy') pauseMain();
     if (activeTab === 'duel') pauseDuel();
     activeTab = name;
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+      const on = b.dataset.tab === name;
+      b.classList.toggle('active', on);
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    document.querySelectorAll('.panel').forEach(p => {
+      const on = p.id === 'panel-' + name;
+      p.classList.toggle('active', on);
+      if (on) p.removeAttribute('hidden');
+      else p.setAttribute('hidden', '');
+    });
     if (name === 'autopsy') { drawAllStaticTracks(); drawPlayheads(getCurrentMainTime()); updateMainVisuals(getCurrentMainTime()); }
     if (name === 'duel') { if (!duelPlayers.length) buildDuelTab(); else refreshDuelHeatmaps(true); }
     if (name === 'council') { drawArousalHist(VIDEOS[activeIdx]); }
   }
-  document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+  function switchTab(name) {
+    const idx = TAB_NAMES.indexOf(name);
+    const m3Tabs = (window.M3X && tabsRoot) ? window.M3X.getInstance(tabsRoot, 'tabs') : null;
+    if (m3Tabs && idx >= 0 && typeof m3Tabs.select === 'function') {
+      m3Tabs.select(idx);
+    }
+    _activateTabVisuals(name);
+  }
+  if (tabsRoot) {
+    tabsRoot.addEventListener('m3:tabs-change', e => {
+      const nm = e.detail && e.detail.tab && e.detail.tab.dataset ? e.detail.tab.dataset.tab : '';
+      if (nm) _activateTabVisuals(nm);
+    });
+  }
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => _activateTabVisuals(btn.dataset.tab)));
+  document.addEventListener('m3-theme-controller:change', () => {
+    requestAnimationFrame(() => {
+      drawAllStaticTracks();
+      drawPlayheads(getCurrentMainTime());
+      if (activeTab === 'council') drawArousalHist(VIDEOS[activeIdx]);
+    });
+  });
 
   async function loadVariant(idx) {
     pauseMain();
@@ -1727,17 +1773,19 @@ __MEDIA_SCRIPTS__
   document.getElementById('btn-step-back').addEventListener('click', () => { pauseMain(); seekMain(getCurrentMainTime() - 1 / 24); });
   document.getElementById('btn-step-fwd').addEventListener('click', () => { pauseMain(); seekMain(getCurrentMainTime() + 1 / 24); });
   document.getElementById('btn-speed-half').addEventListener('click', e => {
-    const on = !e.target.classList.contains('active');
-    e.target.classList.toggle('active', on); document.getElementById('btn-speed-quarter').classList.remove('active');
+    const el = e.currentTarget;
+    const on = !el.classList.contains('active');
+    el.classList.toggle('active', on); document.getElementById('btn-speed-quarter').classList.remove('active');
     virtualSpeed = on ? 0.5 : 1.0; mainVideo.playbackRate = virtualSpeed;
   });
   document.getElementById('btn-speed-quarter').addEventListener('click', e => {
-    const on = !e.target.classList.contains('active');
-    e.target.classList.toggle('active', on); document.getElementById('btn-speed-half').classList.remove('active');
+    const el = e.currentTarget;
+    const on = !el.classList.contains('active');
+    el.classList.toggle('active', on); document.getElementById('btn-speed-half').classList.remove('active');
     virtualSpeed = on ? 0.25 : 1.0; mainVideo.playbackRate = virtualSpeed;
   });
   document.getElementById('btn-loop-hook').addEventListener('click', e => {
-    hookLoop = !hookLoop; e.target.classList.toggle('active', hookLoop);
+    hookLoop = !hookLoop; e.currentTarget.classList.toggle('active', hookLoop);
   });
   document.getElementById('heat-opacity').addEventListener('input', e => {
     heatOpacity = parseInt(e.target.value, 10) / 100;
@@ -1790,13 +1838,14 @@ __MEDIA_SCRIPTS__
     }
   });
   document.getElementById('duel-half').addEventListener('click', e => {
-    const on = !e.target.classList.contains('active');
-    e.target.classList.toggle('active', on);
+    const el = e.currentTarget;
+    const on = !el.classList.contains('active');
+    el.classList.toggle('active', on);
     duelSpeed = on ? 0.5 : 1.0;
     duelPlayers.forEach(p => { if (p.hasMp4) p.video.playbackRate = duelSpeed; });
   });
   document.getElementById('duel-hook-loop').addEventListener('click', e => {
-    duelHookLoop = !duelHookLoop; e.target.classList.toggle('active', duelHookLoop);
+    duelHookLoop = !duelHookLoop; e.currentTarget.classList.toggle('active', duelHookLoop);
   });
 
   // Pro-Editor Keyboard Shortcuts
@@ -1827,8 +1876,13 @@ __MEDIA_SCRIPTS__
     } else if (e.key === 'h' || e.key === 'H') {
       const slider = document.getElementById('heat-opacity');
       heatOpacity = heatOpacity > 0.01 ? 0.0 : (lastNonZeroHeatOpacity || 0.65);
-      slider.value = String(Math.round(heatOpacity * 100));
-      document.getElementById('heat-pct').textContent = slider.value + '%';
+      const pct = Math.round(heatOpacity * 100);
+      slider.value = String(pct);
+      document.getElementById('heat-pct').textContent = pct + '%';
+      const sWrap = document.getElementById('heat-slider-wrap');
+      if (window.M3X && sWrap) {
+        try { window.M3X.getInstance(sWrap, 'slider')?.setValue(pct); } catch (_e) {}
+      }
       updateMainVisuals(getCurrentMainTime());
       if (duelPlayers.length) refreshDuelHeatmaps(true);
     } else if (e.key === 'z' || e.key === 'Z') {
@@ -1928,59 +1982,171 @@ def build_concepts_html(
     niche: str,
     output_path: str | Path,
 ) -> Path:
-    """Generates a sleek standalone Loop-1 Pre-Shoot Concept Killer report (None-safe)."""
+    """Generates a sleek M3X Material 3 Expressive Loop-1 Concept Killer dashboard (None-safe)."""
     out_path = Path(output_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    badge_colors = {
-        "GREENLIGHT_SHOOT": ("rgba(16,185,129,0.18)", "#6EE7B7", "rgba(16,185,129,0.45)"),
-        "REWRITE_HOOK": ("rgba(245,158,11,0.18)", "#FCD34D", "rgba(245,158,11,0.45)"),
-        "KILLED": ("rgba(239,68,68,0.16)", "#FCA5A5", "rgba(239,68,68,0.4)"),
+    badge_styles = {
+        "GREENLIGHT_SHOOT": ("rgba(16,185,129,0.16)", "#059669", "rgba(16,185,129,0.45)"),
+        "REWRITE_HOOK": ("rgba(245,158,11,0.16)", "#B45309", "rgba(245,158,11,0.45)"),
+        "KILLED": ("rgba(239,68,68,0.14)", "#DC2626", "rgba(239,68,68,0.4)"),
     }
     rows_html = []
     for c in scored_concepts:
         v = str(c.get("verdict") or "KILLED")
-        bg, fg, bd = badge_colors.get(v, badge_colors["KILLED"])
+        bg, fg, bd = badge_styles.get(v, badge_styles["KILLED"])
         dms = ", ".join(f'“{html.escape(str(m))}”' for m in (c.get("dm_samples") or [])) or "—"
         crit = " · ".join(html.escape(str(x)) for x in (c.get("top_critiques") or [])[:2])
+        rank_i = int(c.get("rank") or 0)
+        score_f = float(c.get("final_score") or 0.0)
+        dm_pct = float(c.get("dm_send_rate_6p") or 0.0) * 100.0
         duel_raw = c.get("duel_win_rate")
-        duel = "—" if duel_raw is None else f"{float(duel_raw) * 100:.0f}%"
+        duel_val = -1.0 if duel_raw is None else float(duel_raw) * 100.0
+        duel_txt = "—" if duel_raw is None else f"{duel_val:.0f}%"
         h_raw = c.get("hook_surprisal_bits")
-        h_txt = "—" if h_raw is None else f"{float(h_raw):.1f}b"
+        h_val = -1.0 if h_raw is None else float(h_raw)
+        h_txt = "—" if h_raw is None else f"{h_val:.1f}b"
         rows_html.append(
-            f"<tr>"
-            f"<td class='mono'>{int(c.get('rank') or 0)}</td>"
-            f"<td><span style='padding:3px 8px;border-radius:6px;background:{bg};color:{fg};border:1px solid {bd};font-weight:700;font-size:10.5px'>{html.escape(v)}</span></td>"
-            f"<td><strong>{html.escape(str(c.get('hook_line') or ''))}</strong><br><span style='color:#94A3B8;font-size:11px'>{html.escape(str(c.get('premise') or ''))}</span></td>"
-            f"<td class='mono'>{float(c.get('final_score') or 0):.3f}</td>"
-            f"<td class='mono'>{float(c.get('dm_send_rate_6p') or 0) * 100:.0f}%</td>"
-            f"<td class='mono'>{h_txt}</td>"
-            f"<td class='mono'>{duel}</td>"
-            f"<td style='font-size:11px;color:#6EE7B7'>{dms}<br><span style='color:#64748B'>{crit}</span></td>"
+            f'<tr data-verdict="{html.escape(v)}">'
+            f'<td class="m3-table__cell--numeric mono" data-value="{rank_i}">{rank_i}</td>'
+            f'<td data-value="{html.escape(v)}"><span class="m3-table__pill verdict-pill v-{html.escape(v)}" style="background:{bg};color:{fg};border:1px solid {bd}">{html.escape(v)}</span></td>'
+            f'<td><strong>{html.escape(str(c.get("hook_line") or ""))}</strong><br><span style="color:var(--md-sys-color-on-surface-variant,#94A3B8);font-size:11.5px">{html.escape(str(c.get("premise") or ""))}</span></td>'
+            f'<td class="m3-table__cell--numeric mono" data-value="{score_f:.4f}">{score_f:.3f}</td>'
+            f'<td class="m3-table__cell--numeric mono" data-value="{dm_pct:.1f}">{dm_pct:.0f}%</td>'
+            f'<td class="m3-table__cell--numeric mono" data-value="{h_val:.2f}">{h_txt}</td>'
+            f'<td class="m3-table__cell--numeric mono" data-value="{duel_val:.1f}">{duel_txt}</td>'
+            f'<td style="font-size:11.5px"><span class="dm-sample">{dms}</span><br><span style="color:var(--md-sys-color-outline,#64748B)">{crit}</span></td>'
             f"</tr>"
         )
 
+    total_n = max(1, len(scored_concepts))
     green_n = sum(1 for c in scored_concepts if c.get("verdict") == "GREENLIGHT_SHOOT")
+    rewrite_n = sum(1 for c in scored_concepts if c.get("verdict") == "REWRITE_HOOK")
     kill_n = sum(1 for c in scored_concepts if c.get("verdict") == "KILLED")
+    green_pct = int(round((green_n / total_n) * 100))
+
     page = f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Loop 1 — Pre-Shoot Concept Killer</title>
+<html lang="en" data-m3-theme="dark" data-m3-scheme="ocean" data-m3-motion="expressive">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loop 1 — Pre-Shoot Concept Killer</title>
+<link rel="stylesheet" href="https://m3x.umer.ai/cdn/v1/m3x.min.css">
 <style>
-body{{margin:0;background:#090C10;color:#E2E8F0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px}}
-.wrap{{max-width:1340px;margin:0 auto;padding:20px}}
-.hdr{{background:#11161F;border:1px solid #1E293B;border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}}
-.mono{{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums}}
-table{{width:100%;border-collapse:collapse;background:#11161F;border:1px solid #1E293B;border-radius:12px;overflow:hidden}}
-th,td{{padding:9px 10px;border-bottom:1px solid #1E293B;text-align:left;vertical-align:top}}
-th{{color:#64748B;font-size:10.5px;text-transform:uppercase;background:#0D1219}}
-</style></head>
-<body><div class="wrap">
-<div class="hdr">
-  <div><h2 style="margin:0;font-size:18px">Loop 1 · Pre-Shoot Concept Killer</h2>
-  <div style="color:#94A3B8;font-size:12px;margin-top:4px">Niche: <strong>{html.escape(niche)}</strong> · Evaluated {len(scored_concepts)} raw concepts before filming</div></div>
-  <div class="mono" style="font-size:13px"><span style="color:#6EE7B7;font-weight:700">{green_n} GREENLIGHT</span> &nbsp;|&nbsp; <span style="color:#FCA5A5;font-weight:700">{kill_n} KILLED</span></div>
+body {{ margin: 0; background: var(--md-sys-color-surface, #0B0F14); color: var(--md-sys-color-on-surface, #E2E8F0); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; font-size: 13px; }}
+.wrap {{ max-width: 1380px; margin: 0 auto; padding: 16px 20px 48px; }}
+.mono {{ font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }}
+.m3-icon {{ width: 20px; height: 20px; fill: currentColor; flex-shrink: 0; }}
+.kpi-val {{ font-size: 28px; font-weight: 800; line-height: 1.1; margin: 6px 0 8px; }}
+.verdict-pill {{ display: inline-block; padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 10.5px; letter-spacing: 0.02em; white-space: nowrap; }}
+.dm-sample {{ color: #059669; font-weight: 600; }}
+[data-m3-theme="dark"] .v-GREENLIGHT_SHOOT, [data-m3-theme="dark"] .dm-sample {{ color: #6EE7B7; }}
+[data-m3-theme="dark"] .v-REWRITE_HOOK {{ color: #FCD34D; }}
+[data-m3-theme="dark"] .v-KILLED {{ color: #FCA5A5; }}
+.kpi-card {{ padding: 14px 16px; }}
+</style>
+</head>
+<body>
+<header class="m3-app-bar m3-app-bar--sticky">
+  <div class="m3-app-bar__row">
+    <div class="m3-app-bar__title-group">
+      <h1 class="m3-app-bar__title" style="font-size:16px;font-weight:700;">Loop 1 · Pre-Shoot Concept Killer</h1>
+    </div>
+    <div class="m3-app-bar__trailing">
+      <button type="button" class="m3-icon-button m3-icon-button--tonal" data-m3-sheet-open="#appearance-sheet" aria-label="Appearance settings">
+        <svg class="m3-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="m3-layout-grid" style="row-gap:var(--md-sys-spacing-4, 16px);margin-bottom:18px;">
+    <article class="m3-card m3-card--elevated m3-col-span-4 kpi-card">
+      <span class="m3-badge m3-badge--large m3-badge--primary">Greenlight Shoot</span>
+      <div class="kpi-val mono">{green_n} <span style="font-size:14px;color:var(--md-sys-color-on-surface-variant,#94A3B8)">/ {len(scored_concepts)} ({green_pct}%)</span></div>
+      <div class="m3-progress m3-progress--wavy" role="progressbar" aria-label="Greenlight ratio" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{green_pct}">
+        <div class="m3-progress__linear" aria-hidden="true">
+          <div class="m3-progress__active"><svg class="m3-progress__wave-svg" viewBox="0 0 1600 12" width="1600" height="12"><path class="m3-progress__wave-path"/></svg></div>
+          <div class="m3-progress__active-secondary"></div>
+          <div class="m3-progress__track"><span class="m3-progress__stop"></span></div>
+        </div>
+      </div>
+    </article>
+    <article class="m3-card m3-card--filled m3-col-span-4 kpi-card">
+      <span class="m3-badge m3-badge--large m3-badge--secondary">Rewrite Hook</span>
+      <div class="kpi-val mono">{rewrite_n}</div>
+      <div style="color:var(--md-sys-color-on-surface-variant,#94A3B8);font-size:12px;">Niche: <strong>{html.escape(niche)}</strong></div>
+    </article>
+    <article class="m3-card m3-card--outlined m3-col-span-4 kpi-card">
+      <span class="m3-badge m3-badge--large m3-badge--tonal">Killed Before Filming</span>
+      <div class="kpi-val mono">{kill_n}</div>
+      <div style="color:var(--md-sys-color-on-surface-variant,#94A3B8);font-size:12px;">Filtered out before spending edit hours</div>
+    </article>
+  </section>
+
+  <div class="m3-chip-group" role="group" aria-label="Filter concepts by verdict" id="verdict-filters" style="margin-bottom:14px;">
+    <button type="button" class="m3-chip m3-chip--filter is-selected m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="true" data-filter="ALL"><span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span><span class="m3-chip__label">All ({len(scored_concepts)})</span></button>
+    <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false" data-filter="GREENLIGHT_SHOOT"><span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span><span class="m3-chip__label">Greenlight ({green_n})</span></button>
+    <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false" data-filter="REWRITE_HOOK"><span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span><span class="m3-chip__label">Rewrite ({rewrite_n})</span></button>
+    <button type="button" class="m3-chip m3-chip--filter m3-state-layer" data-m3-chip="filter" data-m3-ripple aria-pressed="false" data-filter="KILLED"><span class="m3-chip__check" aria-hidden="true"><svg class="m3-icon" viewBox="0 0 24 24"><path d="M5 12.5 9.5 17 19 7"/></svg></span><span class="m3-chip__label">Killed ({kill_n})</span></button>
+  </div>
+
+  <div class="m3-table-container m3-table-container--sticky" tabindex="0" role="region" aria-labelledby="concepts-tbl-cap">
+    <table class="m3-table m3-table--sticky-header" data-m3-table id="concepts-table">
+      <caption id="concepts-tbl-cap" class="m3-table__caption">Evaluated Pre-Shoot Concepts — click any column header to sort</caption>
+      <thead>
+        <tr>
+          <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number" aria-sort="ascending"><button type="button" class="m3-table__sort-btn">#</button></th>
+          <th scope="col" data-m3-sort data-type="text"><button type="button" class="m3-table__sort-btn">Verdict</button></th>
+          <th scope="col">Hook &amp; Premise</th>
+          <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Score</button></th>
+          <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">DM %</button></th>
+          <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Hook Bits</button></th>
+          <th scope="col" class="m3-table__cell--numeric" data-m3-sort data-type="number"><button type="button" class="m3-table__sort-btn">Duel</button></th>
+          <th scope="col">Sample DMs / Critique</th>
+        </tr>
+      </thead>
+      <tbody>{''.join(rows_html)}</tbody>
+    </table>
+    <div class="m3-table__status" role="status" aria-live="polite"></div>
+  </div>
+</main>
+
+<div id="appearance-sheet" class="m3-sheet m3-sheet--side m3-sheet--trailing" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+  <div class="m3-sheet__scrim" aria-hidden="true"></div>
+  <div class="m3-sheet__panel">
+    <div class="m3-sheet__header">
+      <h2 id="sheet-title" class="m3-sheet__title">Appearance</h2>
+      <button type="button" class="m3-sheet__close" aria-label="Close" data-m3-sheet-close>✕</button>
+    </div>
+    <div class="m3-sheet__body">
+      <section class="m3-theme-controller" data-m3-theme-controller aria-label="Theme and motion settings"></section>
+    </div>
+  </div>
 </div>
-<table><thead><tr><th>#</th><th>Verdict</th><th>Hook &amp; Premise</th><th>Score</th><th>DM %</th><th>Hook Bits</th><th>Duel</th><th>Sample DMs / Critique</th></tr></thead>
-<tbody>{''.join(rows_html)}</tbody></table>
-</div></body></html>"""
+
+<script src="https://m3x.umer.ai/cdn/v1/m3x.min.js"></script>
+<script>
+(() => {{
+  if (window.M3X) {{
+    try {{ window.M3X.initTheme(); window.M3X.init(); }} catch (_e) {{}}
+  }}
+  const chips = Array.from(document.querySelectorAll('#verdict-filters [data-filter]'));
+  const rows = Array.from(document.querySelectorAll('#concepts-table tbody tr'));
+  chips.forEach(chip => chip.addEventListener('click', () => {{
+    const val = chip.dataset.filter;
+    chips.forEach(c => {{
+      const on = c === chip;
+      c.classList.toggle('is-selected', on);
+      c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }});
+    rows.forEach(tr => {{
+      tr.hidden = (val !== 'ALL' && tr.dataset.verdict !== val);
+    }});
+  }}));
+}})();
+</script>
+</body></html>"""
     out_path.write_text(page, encoding="utf-8")
     return out_path
