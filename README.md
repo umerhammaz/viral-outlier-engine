@@ -5,7 +5,7 @@
 A **100% commercial-safe, zero-local-GPU, zero-gated-token** video analysis and matched-pair outlier calibration engine built to run inside **Google Colab Pro**. All Python modules live in this repository, so **`Viral_Outlier_Engine_Colab_Pro.ipynb` is a tiny 1-cell launcher (~5 KB)** that auto-fetches updates from GitHub without hanging the Colab UI.
 
 ## What's New in v2.2
-- **Thin 1-Cell Colab Launcher:** `Viral_Outlier_Engine_Colab_Pro.ipynb` shrank from `454.6 KB` (10 cells) to a `~5 KB` single-cell GitHub auto-sync runner powered by `engine/runner.py`.
+- **Zero-Clutter 1-Click Colab Studio UI (`engine/colab_ui.py`):** `Viral_Outlier_Engine_Colab_Pro.ipynb` is now a `~3 KB` single-button launcher (zero `# @param` wall!) that mounts Drive and opens a calm, monochrome-first **M3X NeuroLab Studio** panel with 5 mode tabs, explicit editable folder path fields + live scanning, **drag-and-drop thumbnail/CSV uploading with live previews**, collapsible Advanced Settings, non-blocking live log streaming, and 1-click report downloads.
 - **Stage -1 Canonical Normalizer:** Auto-rotates, converts to 8-bit `yuv420p` CFR H.264 (`<=1080` short side), and handles HDR 10-bit `.mov`/VFR/WebM/MKV cleanly before any downstream model runs.
 - **Zero-OOM GPU Lifecycle:** `DEEPSEEK_OFFICIAL_API` keeps peak VRAM `~3.4 GB` (`Qwen3-1.7B-Base` only + native multimodal `deepseek-flash` vision); `LOCAL_QWEN3_COLAB` uses strict sequential unload (never co-residing `1.7B-Base` + `8B`). `mediapipe` removed (no `numpy<2` ABI break); `cuBLAS`/`cuDNN` preload for `ctranslate2`.
 - **Statistically Honest Calibration:** Supports solo `SELF_USER` (`SINGLE_CREATOR_INTERNAL_CV`) with exact $2^{n-1}$ enumeration for `n <= 10` using a **strictly proper OOF Bradley-Terry log-loss** permutation statistic (`oof_log_loss`), silent-clip neutralization, and `OUTLIER_FRONTIER_READY` status detection.
@@ -39,11 +39,12 @@ A **100% commercial-safe, zero-local-GPU, zero-gated-token** video analysis and 
 4. **Open `*_war_room.html`** in Chrome, Edge, or Safari to scrub frame-by-frame with live Turbo-Alpha saliency heatmaps, 2026 UI safe zones, 4 synchronized telemetry tracks, synced A/B/C Hook Duel players, 12-Persona Tail Council, Karaoke surprisal transcript, and Hook Rewrites.
 
 ## Local Preview (Zero GPU Required)
-Open `demo_war_room.html`, `demo_concepts.html`, and `demo_thumbnails.html` directly in your browser to explore the offline M3X dashboards immediately.
+Open `demo_colab_studio.html`, `demo_war_room.html`, `demo_concepts.html`, and `demo_thumbnails.html` directly in your browser to explore the offline M3X dashboards immediately.
 
 ## Files in This Repository
-- `Viral_Outlier_Engine_Colab_Pro.ipynb` — Thin 1-cell Colab launcher (~8 KB) that auto-syncs this repo from GitHub.
-- `engine/runner.py` — Colab bootstrap (`uv` ABI-safe installer, `cuBLAS`/`cuDNN` preload, UNISAL clone) + 5-mode dispatcher (`PRE_SHOOT_CONCEPT_KILLER`, `THUMBNAIL_AB_DUEL`, `ANALYZE_INBOX_AB_DUEL`, `CALIBRATE_NICHE_PAIRS`, `LOG_REAL_OUTCOME`).
+- `Viral_Outlier_Engine_Colab_Pro.ipynb` — Zero-clutter 1-click Colab launcher (~3 KB) that mounts Drive and opens NeuroLab Studio.
+- `engine/colab_ui.py` — Calm monochrome-first M3X NeuroLab Studio Control Panel (5 progressive-disclosure mode tabs, custom folder inputs, drag-and-drop uploads, live log streaming, 1-click downloads).
+- `engine/runner.py` — Colab bootstrap (`uv` ABI-safe installer, `cuBLAS`/`cuDNN` preload, UNISAL clone) + 5-mode dispatcher with custom folder overrides and deferred shutdown.
 - `engine/thumbnails.py` — Universal multi-aspect cover & thumbnail physics engine (7 platform/web surfaces, Rosenholtz clutter & subband entropy, `UNISAL (SALICON)` / FFT+LAB+Haar saliency, Dual-Scale mobile OCR, dual-mode edge-bleed, 3×2 competitor pop-out, swap-tested Position-Bias Bradley-Terry MLE).
 - `engine/colab_runtime.py` — Colab hardware profiler, live NVENC probe, Stage -1 `prepare_canonical_video()` normalizer, 2026 UI safe zones, atomic Drive flush & `runtime.unassign()`, 0.5s-GOP proxy transcoder.
 - `engine/signals.py` — Zero-leakage causal `V-JEPA 2`, patched `UNISAL` (+ FFT / OpenCV Haar face cascade fallback), `SigLIP 2`, `faster-whisper`, `PySceneDetect`, `RapidOCR` v3, `librosa`, mute-safe silent WAV path.
@@ -52,4 +53,4 @@ Open `demo_war_room.html`, `demo_concepts.html`, and `demo_thumbnails.html` dire
 - `engine/war_room_html.py` — M3X UI (`https://m3x.umer.ai`) Material 3 Expressive War Room, sortable Concept Killer, and **Universal Thumbnail Lab** (Multi-Platform Feed Simulator, Squint/Dark/Light/HUD/OCR toggles, Swap-Duel Matrix, Theme Studio, `.md` export) dashboard builders.
 - `build_notebook.py` — Generates the thin 1-cell `Viral_Outlier_Engine_Colab_Pro.ipynb`.
 - `sample_ideas.csv` — Starter template for Loop 1 (`PRE_SHOOT_CONCEPT_KILLER`).
-- `tests/verify_engine.py` — 11-part local CPU verification suite (ES6 lexer, XSS/`NaN` canary, Edge headless Chromium V8 DOM verification for War Room + Concepts + Thumbnails) & demo generator.
+- `tests/verify_engine.py` — 12-part local CPU verification suite (ES6 lexer, XSS/`NaN` canary, Edge headless Chromium V8 DOM verification for Studio UI + War Room + Concepts + Thumbnails) & demo generator.

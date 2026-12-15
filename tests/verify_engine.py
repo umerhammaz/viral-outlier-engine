@@ -1,4 +1,4 @@
-"""Comprehensive 11-part local CPU perfection verification suite + demo HTML generator."""
+"""Comprehensive 12-part local CPU perfection verification suite + demo HTML generator."""
 
 from __future__ import annotations
 
@@ -22,6 +22,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from engine.colab_runtime import SAFE_ZONES_2026, SCHEMA_VERSION
+from engine.colab_ui import (
+    build_colab_studio_html,
+    create_starter_concepts_csv,
+    delete_folder_file,
+    save_uploaded_file,
+    scan_folder_state,
+)
 from engine.cognitive import (
     OpenAICompatibleBackend,
     _count_dm_units,
@@ -152,7 +159,7 @@ class _ConceptTournamentMockLLM:
 # --- 1. Syntax & Imports ---
 
 def test_01_syntax_and_imports() -> None:
-    print("[1/11] Auditing Python syntax across all engine modules & build_notebook.py...")
+    print("[1/12] Auditing Python syntax across all engine modules & build_notebook.py...")
     for py in sorted((ROOT / "engine").glob("*.py")):
         ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
     ast.parse((ROOT / "build_notebook.py").read_text(encoding="utf-8"), filename="build_notebook.py")
@@ -168,10 +175,10 @@ def test_01_syntax_and_imports() -> None:
 # --- 2. Notebook Build & AST Audit ---
 
 def test_02_notebook_structure_and_cells() -> None:
-    print("[2/11] Building & auditing thin 1-cell Viral_Outlier_Engine_Colab_Pro.ipynb + engine/runner.py...")
+    print("[2/12] Building & auditing zero-clutter 1-click Viral_Outlier_Engine_Colab_Pro.ipynb + engine/runner.py...")
     subprocess.run([sys.executable, str(ROOT / "build_notebook.py")], check=True)
     nb_path = ROOT / "Viral_Outlier_Engine_Colab_Pro.ipynb"
-    assert nb_path.exists() and nb_path.stat().st_size < 15_000, f"Expected thin <15KB notebook, got {nb_path.stat().st_size}"
+    assert nb_path.exists() and nb_path.stat().st_size < 10_000, f"Expected ultra-thin <10KB notebook, got {nb_path.stat().st_size}"
     nb = json.loads(nb_path.read_text(encoding="utf-8"))
     assert nb["nbformat"] == 4
     assert len(nb["cells"]) == 2, f"Expected 2 cells (1 md + 1 code), got {len(nb['cells'])}"
@@ -180,16 +187,11 @@ def test_02_notebook_structure_and_cells() -> None:
 
     code_src = "".join(nb["cells"][1]["source"])
     ast.parse(code_src, filename="notebook_cell_1")
+    assert "@param" not in code_src, "Old @param clutter wall must stay removed from Colab launcher!"
     for req in (
         "https://github.com/umerhammaz/viral-outlier-engine.git",
-        "DEEPSEEK_OFFICIAL_API",
-        "deepseek-flash",
-        "deepseek-v4-pro",
-        "THUMBNAIL_AB_DUEL",
-        "THUMBNAIL_SURFACE",
-        "AUTO_UNIVERSAL",
-        "WEB_ARTICLE_OG_DISCOVER",
-        "run_from_colab",
+        "drive.mount",
+        "launch_colab_studio",
     ):
         assert req in code_src, f"Missing launcher requirement in notebook: {req}"
 
@@ -212,15 +214,21 @@ def test_02_notebook_structure_and_cells() -> None:
         "THUMBNAIL_AB_DUEL",
         "run_thumbnail_ab_duel",
         "build_thumbnails_html",
+        "THUMBNAILS_DIR",
+        "COMPETITORS_DIR",
+        "INBOX_DIR",
+        "PAIRS_DIR",
+        "CONCEPTS_DIR",
+        "defer_shutdown",
     ):
         assert req in runner_src, f"Missing v2.2 requirement in engine/runner.py: {req}"
-    print(f"  ✓ Valid thin nbformat v4 ({nb_path.stat().st_size / 1024:.1f} KB, 1 code cell) + all engine/runner.py markers verified.")
+    print(f"  ✓ Zero-clutter nbformat v4 ({nb_path.stat().st_size / 1024:.1f} KB, 0 @param boxes) + all engine/runner.py markers verified.")
 
 
 # --- 3. SAFE_ZONES Viewport Projection + Saliency Entropy + RFC 1950 Zlib ---
 
 def test_03_safe_zones_saliency_and_zlib() -> None:
-    print("[3/10] Testing SAFE_ZONES viewport projection, saliency entropy & RFC 1950 zlib...")
+    print("[3/12] Testing SAFE_ZONES viewport projection, saliency entropy & RFC 1950 zlib...")
     dims = [(192, 108, "9:16"), (135, 108, "4:5"), (108, 108, "1:1"), (108, 192, "16:9")]
     for h, w, label in dims:
         for plat in ("UNIVERSAL", "TIKTOK", "IG_REELS", "YT_SHORTS"):
@@ -274,7 +282,7 @@ def test_03_safe_zones_saliency_and_zlib() -> None:
 # --- 4. Multilingual/Unicode + Anti-Sycophancy + Callback Loop Snap ---
 
 def test_04_multilingual_and_callback_snap() -> None:
-    print("[4/10] Testing Unicode/multilingual gates, anti-sycophancy & callback-loop snap...")
+    print("[4/12] Testing Unicode/multilingual gates, anti-sycophancy & callback-loop snap...")
     tx_en = "Don't ignore this 400-dollar invoice memo because my accountant refused to sign."
     assert "dont" in _unicode_tokenize(tx_en)
     assert verify_dm_send(1, "check this out bro", 20.0, 30.0, tx_en)[0] == 0
@@ -340,7 +348,7 @@ def test_04_multilingual_and_callback_snap() -> None:
 # --- 5. Degenerate Silent & Short Clips + Hook Rewrites ---
 
 def test_05_silent_short_and_hook_rewrites() -> None:
-    print("[5/10] Testing silent 0-word short-circuit, short 3s/4.5s clips & Hook Rewrites retry...")
+    print("[5/12] Testing silent 0-word short-circuit, short 3s/4.5s clips & Hook Rewrites retry...")
     zero_llm = _ZeroCallMockLLM()
     debt_silent = analyze_curiosity_debt_and_loop([], duration_s=18.0, llm_backend=zero_llm)
     council_silent = run_12_persona_tail_simulator([], duration_s=18.0, niche="tech", llm_backend=zero_llm)
@@ -457,7 +465,7 @@ def test_05_silent_short_and_hook_rewrites() -> None:
 # --- 6. Concept Killer Edge Suite ---
 
 def test_06_concept_killer_edges() -> None:
-    print("[6/10] Testing run_preshoot_concept_killer edges (cliché floor, 4-regular 8-game balance)...")
+    print("[6/12] Testing run_preshoot_concept_killer edges (cliché floor, 4-regular 8-game balance)...")
     # 1 cliché concept -> MUST be killed by >=0.42 floor even though rank=0 < n_green=1
     m_cliche = _ConceptTournamentMockLLM(cliche_only=True)
     res_1 = run_preshoot_concept_killer(
@@ -490,7 +498,7 @@ def test_06_concept_killer_edges() -> None:
 # --- 7. Bradley-Terry Ranker Stress Suite ---
 
 def test_07_bradley_terry_stress() -> Dict[str, Any]:
-    print("[7/10] Testing Bradley-Terry ranker stress suite (6-creator, noise, NaN, 2-creator, solo SELF, fixes)...")
+    print("[7/12] Testing Bradley-Terry ranker stress suite (6-creator, noise, NaN, 2-creator, solo SELF, fixes)...")
     rng = np.random.default_rng(123)
     d = len(FEATURE_COLS)
     n_creators, ppc = 6, 4
@@ -821,7 +829,7 @@ def _make_synthetic_variant(name: str, is_winner: bool, cal_report: Dict[str, An
 # --- 8. Demo War Room & Concepts HTML Generation ---
 
 def test_08_demo_html_generation(cal_report: Dict[str, Any]) -> Tuple[Path, Path]:
-    print("[8/10] Generating upgraded v2.2 demo_war_room.html & None-safe demo_concepts.html...")
+    print("[8/12] Generating upgraded v2.2 demo_war_room.html & None-safe demo_concepts.html...")
     var_a = _make_synthetic_variant("hook_A_cluttered.mp4", is_winner=False, cal_report=cal_report)
     var_b = _make_synthetic_variant("hook_B_staggered_loop.mp4", is_winner=True, cal_report=cal_report)
 
@@ -1002,7 +1010,7 @@ def _lex_es6_balance(src: str) -> None:
 
 
 def test_09_es6_lexer_dom_and_xss_nan_canary(out_html: Path, cal_report: Dict[str, Any]) -> None:
-    print("[9/10] Running ES6 lexer, DOM cross-check, zlib parity & XSS/NaN canary...")
+    print("[9/12] Running ES6 lexer, DOM cross-check, zlib parity & XSS/NaN canary...")
     text = out_html.read_text(encoding="utf-8")
     assert "__MEDIA_SCRIPTS__" not in text and "__PAYLOAD_JSON__" not in text
 
@@ -1059,7 +1067,7 @@ def test_09_es6_lexer_dom_and_xss_nan_canary(out_html: Path, cal_report: Dict[st
 # --- 10. Real Chromium V8 Headless Verification via Microsoft Edge ---
 
 def test_10_headless_edge_v8_dom(out_html: Path, concepts_html: Path) -> None:
-    print("[10/10] Running real Chromium V8 headless DOM verification (War Room + Concepts)...")
+    print("[10/12] Running real Chromium V8 headless DOM verification (War Room + Concepts)...")
     edge_candidates = [
         Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
         Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
@@ -1180,7 +1188,7 @@ def _make_synthetic_thumbnail_files(tmp_dir: Path) -> Tuple[List[Path], List[Pat
 
 
 def test_11_universal_thumbnail_engine_and_dom() -> None:
-    print("[11/11] Testing Universal Cover/Thumbnail physics, Left-biased BT MLE, DeepSeek multi-image mock & M3X DOM...")
+    print("[11/12] Testing Universal Cover/Thumbnail physics, Left-biased BT MLE, DeepSeek multi-image mock & M3X DOM...")
     assert len(THUMBNAIL_SURFACES_2026) == 7
     for sk in THUMBNAIL_SURFACES_2026:
         hm, cm, crop_m, crop_norm = resolve_surface_masks(360, 640, sk)
@@ -1392,6 +1400,145 @@ def test_11_universal_thumbnail_engine_and_dom() -> None:
     )
 
 
+# --- 12. Calm Monochrome M3X Colab Studio UI & File Helpers ---
+
+def test_12_colab_studio_ui_and_dom() -> None:
+    print("[12/12] Testing Colab Studio UI helpers, upload/delete safety, ES6 lexer, XSS canary & Edge V8 DOM...")
+    with tempfile.TemporaryDirectory() as td:
+        root = Path(td)
+        thumbs_dir = root / "thumbnails"
+        comps_dir = thumbs_dir / "competitors"
+        inbox_dir = root / "inbox"
+        concepts_dir = root / "concepts"
+        pairs_dir = root / "pairs"
+        for d in (thumbs_dir, comps_dir, inbox_dir, concepts_dir, pairs_dir):
+            d.mkdir(parents=True, exist_ok=True)
+
+        # Synthetic image upload test via save_uploaded_file
+        from PIL import Image
+        import io
+
+        buf = io.BytesIO()
+        Image.new("RGB", (640, 360), (42, 68, 96)).save(buf, format="PNG")
+        b64_png = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+        up_ok = save_uploaded_file(thumbs_dir, "cover_alpha.png", b64_png)
+        assert up_ok["ok"] is True and (thumbs_dir / "cover_alpha.png").exists()
+
+        # Upload traversal safety
+        assert save_uploaded_file(thumbs_dir, "../escape.png", b64_png)["ok"] is False
+        assert save_uploaded_file(thumbs_dir, "sub/escape.png", b64_png)["ok"] is False
+
+        # Second cover + dummy video + starter CSV + matched pair structure
+        save_uploaded_file(thumbs_dir, "cover_beta.png", b64_png)
+        (inbox_dir / "hook_A.mp4").write_bytes(b"0" * 1024)
+        csv_res = create_starter_concepts_csv(concepts_dir, "ideas.csv")
+        assert csv_res["ok"] is True
+        pdir = pairs_dir / "creator_one" / "pair_01"
+        pdir.mkdir(parents=True)
+        (pdir / "outlier.mp4").write_bytes(b"1" * 100)
+        (pdir / "flop.mp4").write_bytes(b"2" * 100)
+
+        # Scan all 4 kinds
+        sc_img = scan_folder_state(thumbs_dir, "images")
+        sc_vid = scan_folder_state(inbox_dir, "videos")
+        sc_csv = scan_folder_state(concepts_dir, "csv")
+        sc_pairs = scan_folder_state(pairs_dir, "pairs")
+        assert sc_img["count"] == 2 and sc_img["items"][0]["aspect_label"] == "16:9"
+        assert sc_vid["count"] == 1 and sc_vid["items"][0]["name"] == "hook_A.mp4"
+        assert sc_csv["count"] == 1 and sc_csv["items"][0]["row_count"] >= 5
+        assert sc_pairs["pair_count"] == 1 and sc_pairs["creator_count"] == 1
+
+        # Safe delete checks
+        assert delete_folder_file(thumbs_dir, "../cover_alpha.png", allowed_roots=[root])["ok"] is False
+        outside_dir = root.parent / "not_allowed_probe"
+        assert delete_folder_file(outside_dir, "x.png", allowed_roots=[root])["ok"] is False
+        assert delete_folder_file(thumbs_dir, "cover_beta.png", allowed_roots=[root])["ok"] is True
+        assert not (thumbs_dir / "cover_beta.png").exists()
+
+        # Re-scan after delete for clean demo_colab_studio.html preview
+        sc_img_after = scan_folder_state(thumbs_dir, "images")
+        init_state = {
+            "drive_ready": False,
+            "hardware": {"has_cuda": True, "gpu_name": "NVIDIA L4", "vram_gb": 22.0},
+            "dirs": {
+                "root": "/content/drive/MyDrive/NeuroLab",
+                "thumbnails": "/content/drive/MyDrive/NeuroLab/thumbnails",
+                "thumbnails_competitors": "/content/drive/MyDrive/NeuroLab/thumbnails/competitors",
+                "concepts": "/content/drive/MyDrive/NeuroLab/concepts",
+                "inbox": "/content/drive/MyDrive/NeuroLab/inbox",
+                "pairs": "/content/drive/MyDrive/NeuroLab/pairs",
+            },
+            "surfaces": {k: v["label"] for k, v in THUMBNAIL_SURFACES_2026.items()},
+            "scans": {
+                "thumbnails": sc_img_after,
+                "competitors": scan_folder_state(comps_dir, "images"),
+                "inbox": sc_vid,
+                "concepts": sc_csv,
+                "pairs": sc_pairs,
+            },
+        }
+        studio_html = build_colab_studio_html(init_state)
+        demo_studio_path = ROOT / "demo_colab_studio.html"
+        demo_studio_path.write_text(studio_html, encoding="utf-8")
+        assert "__STATE_JSON__" not in studio_html
+
+        # Strict JSON parse + ES6 lexer + DOM ID cross-check
+        def _reject_const(x: str) -> Any:
+            raise AssertionError(f"Non-standard JSON token leaked in Studio HTML: {x}")
+        mj = re.search(r'<script id="studio-state" type="application/json">(.*?)</script>', studio_html, re.S)
+        assert mj
+        json.loads(mj.group(1), parse_constant=_reject_const)
+
+        s_scripts = re.findall(r"<script>(.*?)</script>", studio_html, re.S)
+        assert s_scripts
+        s_js = s_scripts[-1]
+        _lex_es6_balance(s_js)
+        html_ids = set(re.findall(r'\bid="([^"]+)"', studio_html))
+        js_ids = set(re.findall(r"getElementById\('([^']+)'\)", s_js))
+        missing = sorted(i for i in js_ids if i not in html_ids)
+        assert not missing, f"Colab Studio JS references missing DOM IDs: {missing}"
+
+        # XSS canary
+        evil = json.loads(json.dumps(init_state))
+        evil["scans"]["thumbnails"]["items"][0]["name"] = "</script><script>alert(1)</script>"
+        evil_html = build_colab_studio_html(evil)
+        assert "</script><script>alert(1)</script>" not in evil_html
+
+        # Real Edge Chromium V8 headless DOM verification
+        edge_candidates = [
+            Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
+            Path(r"C:\Program Files\Microsoft\Edge\Application\msedge.exe"),
+        ]
+        edge = next((p for p in edge_candidates if p.exists()), None)
+        if edge is not None:
+            with tempfile.TemporaryDirectory() as prof_dir:
+                proc = subprocess.run(
+                    [
+                        str(edge),
+                        "--headless=new",
+                        "--disable-gpu",
+                        "--no-sandbox",
+                        f"--user-data-dir={prof_dir}",
+                        "--virtual-time-budget=3000",
+                        "--dump-dom",
+                        demo_studio_path.resolve().as_uri(),
+                    ],
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    timeout=30,
+                )
+            assert proc.returncode == 0, f"Edge headless exited {proc.returncode}: {proc.stderr[:400]}"
+            sdom = proc.stdout
+            for req_id in ("studio-tabs", "panel-thumbnails", "input-thumbnails-dir", "thumb-dropzone", "thumb-preview-grid", "btn-run"):
+                assert f'id="{req_id}"' in sdom, f"Missing #{req_id} in Studio V8 DOM!"
+            assert 'id="advanced-panel" hidden' in sdom, "#advanced-panel must start hidden by default!"
+            assert "cover_alpha.png" in sdom, "Initial scanned preview tile did not render in Studio V8 DOM!"
+
+    print(f"  ✓ Studio scan/upload/delete safety + ES6/XSS + demo_colab_studio.html ({demo_studio_path.stat().st_size / 1024:.1f} KB) + Edge V8 DOM OK!")
+
+
 if __name__ == "__main__":
     test_01_syntax_and_imports()
     test_02_notebook_structure_and_cells()
@@ -1404,4 +1551,5 @@ if __name__ == "__main__":
     test_09_es6_lexer_dom_and_xss_nan_canary(war_html, cal)
     test_10_headless_edge_v8_dom(war_html, concepts_html)
     test_11_universal_thumbnail_engine_and_dom()
-    print("\n🎉 ALL 11 PERFECTION VERIFICATION SUITES PASSED.")
+    test_12_colab_studio_ui_and_dom()
+    print("\n🎉 ALL 12 PERFECTION VERIFICATION SUITES PASSED.")

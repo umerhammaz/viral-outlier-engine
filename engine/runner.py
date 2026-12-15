@@ -41,6 +41,11 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "THUMBNAIL_SURFACE": "AUTO_UNIVERSAL",
     "VIDEO_TITLE": "",
     "VIDEO_PREMISE": "",
+    "THUMBNAILS_DIR": "",
+    "COMPETITORS_DIR": "",
+    "INBOX_DIR": "",
+    "PAIRS_DIR": "",
+    "CONCEPTS_DIR": "",
     "OUTCOME_CREATOR_ID": "SELF_USER",
     "OUTCOME_WINNER_FILE": "hook_B.mp4",
     "OUTCOME_FLOP_FILE": "hook_A.mp4",
@@ -198,8 +203,12 @@ def bootstrap_colab_env(cfg: Dict[str, Any]) -> Dict[str, Any]:
     return {"has_cuda": has_cuda, "gpu_name": gpu_name, "vram_gb": vram_gb, "work_dir": work_dir}
 
 
-def run_from_colab(config: Optional[Dict[str, Any]] = None, skip_bootstrap: bool = False) -> List[Path]:
-    """Full 4-mode Colab runner: bootstrap -> execute selected mode -> atomic Drive verify -> shutdown."""
+def run_from_colab(
+    config: Optional[Dict[str, Any]] = None,
+    skip_bootstrap: bool = False,
+    defer_shutdown: bool = False,
+) -> List[Path]:
+    """Full 5-mode Colab runner: bootstrap -> execute selected mode -> atomic Drive verify -> shutdown."""
     cfg: Dict[str, Any] = {**DEFAULT_CONFIG, **(config or {})}
     if skip_bootstrap:
         work_dir = Path("/content/work")
@@ -278,6 +287,18 @@ def run_from_colab(config: Optional[Dict[str, Any]] = None, skip_bootstrap: bool
 
     run_ts = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     dirs = ensure_drive_layout(Path(drive_root))
+    for cfg_k, dir_k in (
+        ("THUMBNAILS_DIR", "thumbnails"),
+        ("COMPETITORS_DIR", "thumbnails_competitors"),
+        ("INBOX_DIR", "inbox"),
+        ("PAIRS_DIR", "pairs"),
+        ("CONCEPTS_DIR", "concepts"),
+    ):
+        custom = str(cfg.get(cfg_k) or "").strip()
+        if custom:
+            p_custom = Path(custom).expanduser()
+            p_custom.mkdir(parents=True, exist_ok=True)
+            dirs[dir_k] = p_custom
     profile = detect_colab_profile()
     print(f"Hardware Profile: {profile}")
 
@@ -1042,7 +1063,7 @@ def run_from_colab(config: Optional[Dict[str, Any]] = None, skip_bootstrap: bool
         print("\n✅ ALL OUTPUTS VERIFIED ON GOOGLE DRIVE:")
         for f in outputs:
             print(f"   • {f} ({f.stat().st_size / (1024 * 1024):.2f} MB)")
-        safe_shutdown_colab(outputs, auto_unassign=auto_unassign)
+        safe_shutdown_colab(outputs, auto_unassign=(auto_unassign and not defer_shutdown))
         return outputs
     except Exception:
         err_log = dirs["logs"] / f"{run_ts}_error.log"
@@ -1055,7 +1076,7 @@ def run_from_colab(config: Optional[Dict[str, Any]] = None, skip_bootstrap: bool
         except Exception:
             pass
         traceback.print_exc()
-        if unassign_on_error:
+        if unassign_on_error and not defer_shutdown:
             print("⏳ Unassigning runtime in 20s to prevent overnight CU burn (interrupt cell to keep alive)...")
             time.sleep(20)
             safe_shutdown_colab(

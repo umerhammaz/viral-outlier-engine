@@ -42,66 +42,27 @@ def _code_cell(code: str, form: bool = False) -> Dict[str, Any]:
     }
 
 
-HEADER_MD = f"""# NeuroLab — Viral Outlier Engine v2.2 (Thin 1-Cell Colab Pro Launcher)
+HEADER_MD = f"""# NeuroLab Studio — Viral Outlier Engine v2.2
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)]({COLAB_BADGE_URL})
 
-**Ultra-lightweight (~5 KB) · Auto-syncs engine code from GitHub · Zero UI hang · DeepSeek V4.1 + `Qwen3-1.7B-Base` · Zero idle CU waste.**
+**Zero-clutter 1-click launcher (~3 KB) · Calm Studio UI with drag-and-drop uploads · Auto-syncs from GitHub · DeepSeek V4.1 API.**
 
-### 10-Second Setup
-1. Open Colab's **🔑 Secrets** sidebar, add **`DEEPSEEK_API_KEY`**, paste your official DeepSeek key, and toggle **Notebook access ON** *(or switch `LLM_BACKEND` to `LOCAL_QWEN3_COLAB` for zero-API local GPU mode)*.
-2. Pick your runtime:
-   - **CPU** for `PRE_SHOOT_CONCEPT_KILLER` (w/ DeepSeek API), `THUMBNAIL_AB_DUEL` (w/ DeepSeek API), or `LOG_REAL_OUTCOME`.
-   - **L4 GPU** *(recommended)* or **T4 GPU** for `ANALYZE_INBOX_AB_DUEL`, `CALIBRATE_NICHE_PAIRS`, or GPU-boosted `THUMBNAIL_AB_DUEL` (`UNISAL` + `SigLIP 2`).
-3. Select `MODE` below and click **▶ Play** (or **`Runtime → Run all`**). Code is pulled automatically from GitHub (`{REPO_URL}`), executed, verified on Google Drive, and the VM shuts down automatically when done.
+### 3-Step Quick Start
+1. Open Colab's **🔑 Secrets** sidebar, add **`DEEPSEEK_API_KEY`**, and toggle **Notebook access ON** *(CPU runtime works for Covers & Thumbnails + Pre-Shoot Concepts; pick L4/T4 GPU for Video A/B Duel & Niche Calibration)*.
+2. Click **▶ Play** below — Google Drive mounts and the clean **NeuroLab Studio** control panel opens inside the cell output.
+3. Pick a tab, drop your thumbnails / CSV (or pick any custom Drive folder), and click **▶ Run**.
 """
 
-LAUNCHER_CODE = f"""# @title 🚀 NeuroLab Viral Outlier Engine — Control Panel & 1-Click Runner {{ display-mode: "form" }}
+LAUNCHER_CODE = f"""# @title NeuroLab Studio — Click ▶ Play to Open Control Panel {{ display-mode: "form" }}
 import subprocess
 import sys
 from pathlib import Path
 
-# --- Core Mode & Niche ---
-MODE = "ANALYZE_INBOX_AB_DUEL"  # @param ["PRE_SHOOT_CONCEPT_KILLER", "THUMBNAIL_AB_DUEL", "ANALYZE_INBOX_AB_DUEL", "CALIBRATE_NICHE_PAIRS", "LOG_REAL_OUTCOME"]
-NICHE = "tech & AI creators"  # @param {{type:"string"}}
-TARGET_PLATFORM = "UNIVERSAL"  # @param ["UNIVERSAL", "TIKTOK", "IG_REELS", "YT_SHORTS"]
-DRIVE_ROOT = "/content/drive/MyDrive/NeuroLab"  # @param {{type:"string"}}
-
-# --- LLM Backend (Official DeepSeek V4.1 API default; or zero-API local Qwen3) ---
-LLM_BACKEND = "DEEPSEEK_OFFICIAL_API"  # @param ["DEEPSEEK_OFFICIAL_API", "LOCAL_QWEN3_COLAB", "OPENAI_COMPAT_API"]
-DEEPSEEK_MODEL = "deepseek-flash"  # @param ["deepseek-flash", "deepseek-v4-pro"]
-API_BASE_URL = "https://openrouter.ai/api/v1"  # @param {{type:"string"}}
-API_MODEL = "qwen/qwen3-8b"  # @param {{type:"string"}}
-ENABLE_VLM_FRAME_CRITIQUE = True  # @param {{type:"boolean"}}
-
-# --- Zero-CU-Waste & Crash-Safe Cache Controls ---
-AUTO_UNASSIGN_ON_FINISH = True  # @param {{type:"boolean"}}
-UNASSIGN_ON_ERROR = True  # @param {{type:"boolean"}}
-FORCE_RECOMPUTE_CACHE = False  # @param {{type:"boolean"}}
-EMBED_THRESHOLD_MB = 28.0  # @param {{type:"number"}}
-
-# --- Mode 1: PRE_SHOOT_CONCEPT_KILLER ---
-CONCEPTS_CSV = "ideas.csv"  # @param {{type:"string"}}
-GREENLIGHT_FRACTION = 0.15  # @param {{type:"number"}}
-
-# --- Mode 5: THUMBNAIL_AB_DUEL (All Social Platforms & Web Articles) ---
-THUMBNAIL_SURFACE = "AUTO_UNIVERSAL"  # @param ["AUTO_UNIVERSAL", "YOUTUBE_16X9", "SHORTS_REELS_TIKTOK_9X16", "INSTAGRAM_FEED_4X5", "WEB_ARTICLE_OG_DISCOVER", "SQUARE_1X1", "PINTEREST_2X3"]
-VIDEO_TITLE = ""  # @param {{type:"string"}}
-VIDEO_PREMISE = ""  # @param {{type:"string"}}
-
-# --- Mode 4: LOG_REAL_OUTCOME ---
-OUTCOME_CREATOR_ID = "SELF_USER"  # @param {{type:"string"}}
-OUTCOME_WINNER_FILE = "hook_B.mp4"  # @param {{type:"string"}}
-OUTCOME_FLOP_FILE = "hook_A.mp4"  # @param {{type:"string"}}
-OUTCOME_WINNER_VIEWS = 85000  # @param {{type:"integer"}}
-OUTCOME_FLOP_VIEWS = 4200  # @param {{type:"integer"}}
-OUTCOME_NOTES = "Stronger Frame-0 clarity and delayed payoff"  # @param {{type:"string"}}
-
-# --- GitHub Source (auto-fetched & kept fresh on every run) ---
-REPO_URL = "{REPO_URL}"  # @param {{type:"string"}}
-REPO_BRANCH = "{REPO_BRANCH}"  # @param {{type:"string"}}
-
+REPO_URL = "{REPO_URL}"
+REPO_BRANCH = "{REPO_BRANCH}"
 REPO_DIR = Path("/content/viral-outlier-engine")
+
 if (REPO_DIR / ".git").exists():
     print(f"Updating engine from {{REPO_URL}} ({{REPO_BRANCH}})...")
     subprocess.run(["git", "-C", str(REPO_DIR), "fetch", "--depth", "1", "origin", REPO_BRANCH], check=True)
@@ -117,36 +78,17 @@ sys.path.insert(0, str(REPO_DIR))
 for _mod in [k for k in list(sys.modules) if k == "engine" or k.startswith("engine.")]:
     del sys.modules[_mod]
 
-CONFIG = {{
-    "MODE": MODE,
-    "NICHE": NICHE,
-    "TARGET_PLATFORM": TARGET_PLATFORM,
-    "DRIVE_ROOT": DRIVE_ROOT,
-    "LLM_BACKEND": LLM_BACKEND,
-    "DEEPSEEK_MODEL": DEEPSEEK_MODEL,
-    "API_BASE_URL": API_BASE_URL,
-    "API_MODEL": API_MODEL,
-    "ENABLE_VLM_FRAME_CRITIQUE": ENABLE_VLM_FRAME_CRITIQUE,
-    "AUTO_UNASSIGN_ON_FINISH": AUTO_UNASSIGN_ON_FINISH,
-    "UNASSIGN_ON_ERROR": UNASSIGN_ON_ERROR,
-    "FORCE_RECOMPUTE_CACHE": FORCE_RECOMPUTE_CACHE,
-    "EMBED_THRESHOLD_MB": EMBED_THRESHOLD_MB,
-    "CONCEPTS_CSV": CONCEPTS_CSV,
-    "GREENLIGHT_FRACTION": GREENLIGHT_FRACTION,
-    "THUMBNAIL_SURFACE": THUMBNAIL_SURFACE,
-    "VIDEO_TITLE": VIDEO_TITLE,
-    "VIDEO_PREMISE": VIDEO_PREMISE,
-    "OUTCOME_CREATOR_ID": OUTCOME_CREATOR_ID,
-    "OUTCOME_WINNER_FILE": OUTCOME_WINNER_FILE,
-    "OUTCOME_FLOP_FILE": OUTCOME_FLOP_FILE,
-    "OUTCOME_WINNER_VIEWS": OUTCOME_WINNER_VIEWS,
-    "OUTCOME_FLOP_VIEWS": OUTCOME_FLOP_VIEWS,
-    "OUTCOME_NOTES": OUTCOME_NOTES,
-}}
+# Mount Google Drive in the foreground before opening the interactive Studio panel
+try:
+    from google.colab import drive
+    if not Path("/content/drive/MyDrive").exists():
+        drive.mount("/content/drive", force_remount=False)
+except ImportError:
+    pass
 
-from engine.runner import run_from_colab
+from engine.colab_ui import launch_colab_studio
 
-run_from_colab(CONFIG)
+launch_colab_studio()
 """
 
 
